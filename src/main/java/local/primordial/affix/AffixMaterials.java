@@ -104,6 +104,7 @@ public final class AffixMaterials {
             &&killer.experienceLevel>=local.primordial.boss.SinSigilItem.LEVEL_REQUIRED){
             var drop=new ItemEntity(mob.level(),mob.getX(),mob.getY(),mob.getZ(),new ItemStack(local.primordial.boss.SinBosses.SIGILS.get(state.originalBoss).get()));
             drop.setDefaultPickUpDelay();drops.add(drop);
+            local.primordial.sage.SinAbsolutions.sigilDropped(killer,state.originalBoss);
         }
         // the Warden, the Wither or the Ender Dragon bearing seven affixes: its world's soul
         local.primordial.effect.WorldCores.drop(state,own.size()+(state.originalBoss!=null?1:0),killer,drops);

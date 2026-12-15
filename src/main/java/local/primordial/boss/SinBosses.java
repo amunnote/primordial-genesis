@@ -155,6 +155,7 @@ public final class SinBosses {
 
     private SinBosses() {}
     /** loads the registrations above; called while Primordial's registers are being filled */
+    static {local.primordial.sage.SinAbsolutions.register(Primordial.ITEMS);}
     public static void register() {}
     public static void register(IEventBus bus) {EFFECTS.register(bus);SinParticles.register(bus);BLOCKS.register(bus);BLOCK_ENTITIES.register(bus);}
 

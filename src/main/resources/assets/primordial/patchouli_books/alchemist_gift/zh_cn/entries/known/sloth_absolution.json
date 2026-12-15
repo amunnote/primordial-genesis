@@ -1,0 +1,1 @@
+{"name":"赦罪饰品-安眠之铃","icon":"primordial:sloth_absolution","category":"primordial:known","sortnum":75,"advancement":"primordial:known/sloth_absolution","secret":true,"pages":[{"type":"patchouli:spotlight","item":"primordial:sloth_absolution","link_recipe":false,"text":"$(l)炼制$()：真理炼金仪$(br)$(l)主材料$()：懒惰之印$(br2)$(l)其他材料$()$(li)停滞晶髓 ×2$(li)真理精华 ×1$(li)原初锭 ×2$(li)幻翼膜 ×4"}]}

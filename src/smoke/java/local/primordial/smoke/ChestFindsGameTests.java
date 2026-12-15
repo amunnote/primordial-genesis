@@ -109,11 +109,12 @@ public final class ChestFindsGameTests {
         helper.assertTrue(ItemLootModifier.matches(village,new ResourceLocation("minecraft","chests/village/village_plains_house")),"a village house is a village chest");
         helper.assertTrue(ItemLootModifier.matches(village,new ResourceLocation("minecraft","chests/simple_dungeon")),"a named table");
         helper.assertTrue(!ItemLootModifier.matches(village,new ResourceLocation("minecraft","chests/nether_bridge")),"not the nether's");
-        // the dungeon's chest, rolled many times over: every one of the finds turns up in it (6% to 15% a chest)
+        // the dungeon's chest, rolled many times over: every one of the finds turns up in it (the charms and the earring are
+        // drawn by CharmLootModifier among everything the overworld holds, about 2% a chest)
         var level=helper.getLevel();
         var table=level.getServer().getLootData().getLootTable(new ResourceLocation("minecraft","chests/simple_dungeon"));
         var found=new java.util.HashSet<net.minecraft.world.item.Item>();
-        for(int i=0;i<300;i++){
+        for(int i=0;i<1500;i++){
             var params=new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
                 .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,helper.absoluteVec(net.minecraft.world.phys.Vec3.ZERO))
                 .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);

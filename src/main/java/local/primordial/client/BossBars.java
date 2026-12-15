@@ -68,7 +68,7 @@ public final class BossBars {
 
     @SubscribeEvent public static void draw(CustomizeGuiOverlayEvent.BossEventProgress event) {
         var bar=event.getBossEvent();var state=STATES.get(bar.getId());
-        if(state==null)return;
+        if(state==null||!local.primordial.affix.AffixClientConfig.bossBars())return;
         event.setCanceled(true);
         var row=row(state);
         event.setIncrement(ABOVE+24+(row!=null?ROW:0));

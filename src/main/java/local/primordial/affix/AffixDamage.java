@@ -50,9 +50,11 @@ public final class AffixDamage {
     public static boolean isTrue(DamageSource source) {return source.is(TRUE_DAMAGE);}
     public static boolean isFixed(DamageSource source) {return source.is(FIXED_DAMAGE);}
     /** armor, resistances and damage reductions apply (not to true or fixed damage) */
-    public static boolean mitigable(DamageSource source) {return !isTrue(source)&&!isFixed(source);}
+    public static boolean mitigable(DamageSource source) {return !isTrue(source)&&!isFixed(source)&&!killed(source);}
     /** per-hit damage caps apply: true damage is still capped, fixed damage is not */
-    public static boolean cappable(DamageSource source) {return !isFixed(source);}
+    public static boolean cappable(DamageSource source) {return !isFixed(source)&&!killed(source);}
+    /** /kill (and anything else that calls kill()): it kills, past every reduction and cap */
+    public static boolean killed(DamageSource source) {return source.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL);}
     /** bonuses, multipliers and crits apply (not to fixed damage) */
     public static boolean scalable(DamageSource source) {return !isFixed(source);}
     public static Kind kind(DamageSource source) {
@@ -117,7 +119,7 @@ public final class AffixDamage {
     /** the share of a physical hit from this attacker that gets through: armor (after pierce and Breach) and physical resistances */
     public static double physicalTaken(LivingEntity victim,LivingEntity attacker) {
         float reference=(float)Math.max(1,attacker.getAttribute(Attributes.ATTACK_DAMAGE)!=null?attacker.getAttributeValue(Attributes.ATTACK_DAMAGE):1);
-        float armor=(float)(victim.getArmorValue()*(1-AffixCombat.armorPierce(victim,attacker))*AffixBonds.breachFactor(victim,attacker));
+        float armor=(float)(local.primordial.sage.SinAbsolutions.envyArmor(victim,attacker,victim.getArmorValue())*(1-AffixCombat.armorPierce(victim,attacker))*AffixBonds.breachFactor(victim,attacker));
         double taken=CombatRules.getDamageAfterAbsorb(reference,armor,(float)victim.getAttributeValue(Attributes.ARMOR_TOUGHNESS))/reference;
         return taken*resistanceTaken(victim,attacker,true);
     }

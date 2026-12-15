@@ -37,6 +37,24 @@ public final class GuardianGameTests {
         helper.succeed();
     }
 
+    /** armor goes to 1024 here, and a higher ceiling another mod sets (Attribute Fix) is kept, not clamped back */
+    @GameTest(template="empty") public static void armorCeilingYieldsToHigher(GameTestHelper helper) {
+        var armor=(net.minecraft.world.entity.ai.attributes.RangedAttribute)net.minecraft.world.entity.ai.attributes.Attributes.ARMOR;
+        var bounds=(local.primordial.mixin.RangedAttributeAccessor)armor;
+        double before=bounds.angelMaxValue();
+        helper.assertTrue(before>=AttributeCeiling.ARMOR,"armor may go to 1024: "+before);
+        var player=helper.makeMockSurvivalPlayer();
+        try{
+            bounds.angelSetMaxValue(1_000_000);   // what Attribute Fix does
+            AttributeCeiling.lift();             // and lifting again after every mod has loaded must not lower it
+            helper.assertTrue(AttributeCeiling.armor()==1_000_000,"a higher ceiling stands: "+AttributeCeiling.armor());
+            player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(5000);
+            double value=player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
+            helper.assertTrue(value==5000,"armor above 1024 counts in full: "+value);
+        }finally{bounds.angelSetMaxValue(before);}
+        helper.succeed();
+    }
+
     @GameTest(template="empty") public static void doorsOfTheGuardians(GameTestHelper helper) {
         var player=helper.makeMockSurvivalPlayer();
         for(var sin:BossAffix.values())PrimordialTemple.record(player,sin);

@@ -39,11 +39,13 @@ public final class BossMusic {
             else if(volume<1)volume=Math.min(1,volume+FADE_IN);
         }
         @Override public boolean canStartSilent() {return true;}
+        /** scaled by the player's own battle music volume (primordial-client.toml) */
+        @Override public float getVolume() {return super.getVolume()*local.primordial.affix.AffixClientConfig.bossMusicVolume();}
     }
 
     /** the music the nearest awake boss wants, or null */
     static SoundEvent wanted(Minecraft mc) {
-        if(mc.level==null||mc.player==null)return null;
+        if(mc.level==null||mc.player==null||local.primordial.affix.AffixClientConfig.bossMusicVolume()<=0)return null;
         SinBoss nearest=null;double best=RANGE*RANGE;SoundEvent music=null;
         for(var entity:mc.level.entitiesForRendering()){
             if(!(entity instanceof SinBoss boss)||!boss.isAlive()||boss.dormant()||boss.statue)continue;

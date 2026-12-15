@@ -71,6 +71,7 @@ public final class AffixAccessories {
      */
     public static boolean blocks(LivingEntity entity,AffixState state,MobAffix affix) {
         if(!(entity instanceof Player))return false;
+        if(local.primordial.sage.SinAbsolutions.prideWard(entity,state))return true;
         return wears(entity,affix)||state!=null&&state.temporary.contains(affix)&&wears(entity,MobAffix.AMPLIFY);
     }
     /** a mob's affix acts on it unless the creature is warded against it */

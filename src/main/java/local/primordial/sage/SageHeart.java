@@ -96,7 +96,7 @@ public final class SageHeart {
     }
     public static boolean enemyOf(Mob mob, Entity other) {
         return attackCapable(mob)&&other instanceof Player player
-            &&((active(player)&&endUnlocked(player)&&!Protection.active(player))
+            &&((active(player)&&endUnlocked(player)&&!Protection.active(player)&&!SinAbsolutions.wears(player,local.primordial.affix.BossAffix.SLOTH))
                 ||local.primordial.affix.AffixStatuses.malice(player)>0)
             &&player.isAlive()&&!player.isCreative()&&!player.isSpectator();
     }
@@ -104,9 +104,17 @@ public final class SageHeart {
         // Only the server rescales. The client receives the already-rescaled effect from the server (through
         // forceAddEffect) and must show it as sent: rescaling it again made a 2-minute effect read 1 minute or less.
         if(owner.level().isClientSide)return original;
+        boolean beneficial=original.getEffect().getCategory()==MobEffectCategory.BENEFICIAL;
+        // Greed absolved: a beneficial effect keeps its time and comes one level higher (with or without the curses)
+        if(beneficial&&SinAbsolutions.wears(owner,local.primordial.affix.BossAffix.GREED)){
+            var raised=copyEffect(original);
+            int level=raised.getAmplifier();
+            if(level>=0&&level<255)((local.primordial.mixin.SageEffectAccess)(Object)raised).sageAmplifier(level+1);
+            return raised;
+        }
         if(!active(owner)||Protection.active(owner)||original.isInfiniteDuration()||original.getEffect().getCategory()==MobEffectCategory.NEUTRAL)return original;
         var copy=copyEffect(original);
-        resizeEffect(copy,original.getEffect().getCategory()==MobEffectCategory.BENEFICIAL);
+        resizeEffect(copy,beneficial);
         return copy;
     }
     private static MobEffectInstance copyEffect(MobEffectInstance original) {
@@ -163,13 +171,13 @@ public final class SageHeart {
         boolean active=active(player);
         var health=player.getAttribute(Attributes.MAX_HEALTH);
         health.removeModifier(HEALTH_CAP);
-        boolean curseArmor=active&&netherUnlocked(player)&&!Protection.active(player);
+        boolean curseArmor=active&&netherUnlocked(player)&&!Protection.active(player)&&!SinAbsolutions.wears(player,local.primordial.affix.BossAffix.ENVY);
         adjustEquipmentArmor(player,Attributes.ARMOR,ARMOR_CURSE,curseArmor);
         adjustEquipmentArmor(player,Attributes.ARMOR_TOUGHNESS,TOUGHNESS_CURSE,curseArmor);
         if(!active||!judging(player))return;
         // third curse: the level cannot pass the luck, and max health cannot pass the level (at least 1)
         capExperience(player);
-        if(!Protection.active(player)){
+        if(!Protection.active(player)&&!SinAbsolutions.wears(player,local.primordial.affix.BossAffix.PRIDE)){
             double max=health.getValue();
             double cap=Math.max(1,player.experienceLevel);
             if(max>cap)health.addTransientModifier(new AttributeModifier(HEALTH_CAP,"sage_health_cap",cap/max-1,AttributeModifier.Operation.MULTIPLY_TOTAL));

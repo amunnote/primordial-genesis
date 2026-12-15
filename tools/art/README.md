@@ -29,6 +29,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/art/capsule.ps1 -OutDi
 
 `SinLords.java` 生成暴怒、嫉妒、贪婪、色欲、暴食、懒惰六位罪主及其武器、坐骑的模型、贴图、动画和雕像贴图：在仓库根目录运行 `java tools/art/SinLords.java src/main/resources/assets/primordial`。
 
+`SigilsAndCores.java` 生成七罪之印（16×16 静态）和四个维度核心（8 帧动画条与 mcmeta）：在仓库根目录运行 `java tools/art/SigilsAndCores.java src/main/resources/assets/primordial`；末尾再加一个 PNG 路径时只输出预览图，不改动贴图。
+
+`SinAbsolutions.java` 生成七件赦罪饰品（16×16 静态，角、指环、冠、心锁、镜、獠牙、铃各一）：在仓库根目录运行 `java tools/art/SinAbsolutions.java src/main/resources/assets/primordial`；末尾再加一个 PNG 路径时只输出预览图，不改动贴图。
+
 `NbtRename.java` 是把结构 `.nbt` 文件中 `angel_charm` 改名为 `primordial` 的一次性工具：`java tools/art/NbtRename.java <目录或文件...>`（递归处理其中的 `.nbt`）。
 
 `bond_book.pl` 从 `AffixBonds.java` 和语言文件生成图鉴里的“羁绊”篇（中英文）：在仓库根目录运行 `perl tools/art/bond_book.pl src/main src/main/resources`。改了羁绊或其文字后重新运行即可。

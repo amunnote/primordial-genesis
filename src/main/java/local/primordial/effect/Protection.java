@@ -7,8 +7,13 @@ import top.theillusivec4.curios.api.CuriosApi;
 
 public final class Protection {
     private Protection() {}
+    /** wearers an operator's /kill has left unguarded until they respawn (see {@link KillCommandBypass}); on both sides */
+    private static final java.util.Set<java.util.UUID> UNGUARDED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static void unguard(java.util.UUID id, boolean unguarded) {
+        if (unguarded) UNGUARDED.add(id); else UNGUARDED.remove(id);
+    }
     public static boolean active(Entity entity) {
-        if (!(entity instanceof Player player) || !Primordial.CHARM.isPresent()) return false;
+        if (!(entity instanceof Player player) || !Primordial.CHARM.isPresent() || UNGUARDED.contains(player.getUUID())) return false;
         return CuriosApi.getCuriosInventory(player).map(inventory -> inventory.getCurios().values().stream().anyMatch(handler -> {
                     for (int i = 0; i < handler.getStacks().getSlots(); i++)
                         if (handler.getStacks().getStackInSlot(i).is(Primordial.CHARM.get())) return true;

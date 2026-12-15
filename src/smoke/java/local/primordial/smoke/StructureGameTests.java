@@ -55,10 +55,12 @@ public final class StructureGameTests {
         int withRecipe=0,chests=600;
         for(int i=0;i<chests;i++){
             var params=new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN,helper.absoluteVec(new net.minecraft.world.phys.Vec3(1,2,1))).create(LootContextParamSets.CHEST);
-            long recipes=loot.getRandomItems(params).stream().filter(s->s.getItem() instanceof AlchemyRecipeItem).count();
-            helper.assertTrue(recipes<=1,"at most one recipe per chest");if(recipes==1)withRecipe++;
+            var items=loot.getRandomItems(params);
+            long recipes=items.stream().filter(s->s.getItem() instanceof AlchemyRecipeItem&&!RecipeLootGameTests.charmOrAccessory(s)).count();
+            helper.assertTrue(recipes<=1,"at most one recipe per chest, besides charms and accessories");
+            if(items.stream().anyMatch(s->s.getItem() instanceof AlchemyRecipeItem))withRecipe++;
         }
-        // 1-(0.2*0.5*0.5*0.84*0.8) = 97%
+        // the altar and origin recipes, and a charm 84% of the time (CharmLootModifier: the sanctum is an alchemist's heart)
         double share=withRecipe/(double)chests;
         helper.assertTrue(share>0.9,"sanctum chests: ~97% hold a recipe, got "+share);
         helper.succeed();

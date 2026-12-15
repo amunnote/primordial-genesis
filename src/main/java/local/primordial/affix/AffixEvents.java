@@ -65,12 +65,12 @@ public final class AffixEvents {
      * from tick(), so it still gets its affixes once a player comes near.
      */
     public static void roll(Mob mob,ServerLevel level) {
-        if(mob.getPersistentData().contains(AffixState.KEY)||!AffixConfig.ENABLED.get())return;
+        if(mob.getPersistentData().contains(AffixState.KEY)||!AffixConfig.enabled())return;
         boolean boss=isBoss(mob);
-        if(!eligible(mob,boss))return;
+        if(!eligible(mob,boss)||boss&&!AffixConfig.bossAffixes())return;
         int levelNumber=highestLevel(level,mob.getX(),mob.getY(),mob.getZ());if(levelNumber<0&&!boss)return;
-        levelNumber=Math.max(0,levelNumber);int count=AffixDistribution.count(levelNumber,mob.getRandom().nextDouble(),boss)+local.primordial.effect.MoonTide.extraAffixes(level);
-        BossAffix special=boss?BossAffix.values()[mob.getRandom().nextInt(BossAffix.values().length)]:null;
+        levelNumber=Math.max(0,levelNumber);int count=Math.min(AffixConfig.maxAffixes(),AffixDistribution.count(levelNumber,mob.getRandom().nextDouble(),boss)+local.primordial.effect.MoonTide.extraAffixes(level));
+        BossAffix special=boss&&AffixConfig.bossSinAffix()?BossAffix.values()[mob.getRandom().nextInt(BossAffix.values().length)]:null;
         AffixState.assign(mob,levelNumber,AffixDistribution.choose(count,mob.getRandom().nextLong(),affix->AffixEligibility.usable(mob,affix)),special);
     }
     /** vanilla conversions (husk to zombie, piglin to zombified piglin...) keep the affixes instead of re-rolling under the old name */
@@ -85,9 +85,13 @@ public final class AffixEvents {
         for(var player:level.players())if(!player.isSpectator()&&!player.isCreative()&&player.distanceToSqr(x,y,z)<=radius*radius)
             highest=Math.max(highest,player.experienceLevel);return highest;
     }
-    /** bosses, and hostile mobs: vanilla's Enemy marker, or the monster spawn category many modded mobs use instead */
+    /**
+     * bosses, and hostile mobs: vanilla's Enemy marker, or the monster spawn category many modded mobs use instead; not
+     * those the config leaves out (by entity list or dimension)
+     */
     public static boolean eligible(Mob mob,boolean boss) {
         if(mob instanceof local.primordial.boss.SinEntity)return false;
+        if(!AffixConfig.entityAllowed(mob.getType())||!AffixConfig.dimensionAllowed(mob.level()))return false;
         return boss||mob instanceof Enemy||mob.getType().getCategory()==net.minecraft.world.entity.MobCategory.MONSTER;
     }
     @SubscribeEvent(priority=EventPriority.HIGH) public static void attack(LivingAttackEvent event) {

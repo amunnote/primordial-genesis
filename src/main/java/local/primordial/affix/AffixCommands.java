@@ -53,8 +53,8 @@ public final class AffixCommands {
     }
     private static int set(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> context,String bossId) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var entity=EntityArgument.getEntity(context,"entity");if(!(entity instanceof Mob mob)){context.getSource().sendFailure(Component.translatable("commands.primordial.affix.need_mob"));return 0;}
-        var affixes=EnumSet.noneOf(MobAffix.class);String value=StringArgumentType.getString(context,"affixes");
-        if(!value.equals("none"))for(String id:value.split(",")){var affix=MobAffix.byId(id);if(affix==null){context.getSource().sendFailure(Component.translatable("commands.primordial.affix.unknown",id));return 0;}affixes.add(affix);}
+        var affixes=EnumSet.noneOf(MobAffix.class);String value=StringArgumentType.getString(context,"affixes");   // several affixes are joined with + (a word argument cannot hold a comma)
+        if(!value.equals("none"))for(String id:value.split("[,+]")){var affix=MobAffix.byId(id);if(affix==null){context.getSource().sendFailure(Component.translatable("commands.primordial.affix.unknown",id));return 0;}affixes.add(affix);}
         BossAffix boss=bossId==null||bossId.equals("none")?null:BossAffix.byId(bossId);
         if(bossId!=null&&!bossId.equals("none")&&boss==null){context.getSource().sendFailure(Component.translatable("commands.primordial.affix.unknown_boss",bossId));return 0;}
         var old=AffixState.get(mob);if(old!=null) {

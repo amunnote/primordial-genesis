@@ -8,7 +8,7 @@ public final class AffixDistribution {
     private AffixDistribution() {}
     public static int maximum(int level) {
         // No arbitrary affix ceiling: selection only stops when the distinct pool is exhausted.
-        return Math.min(MobAffix.values().length, 2+Math.max(0,level)/20);
+        return Math.min(Math.min(MobAffix.values().length,AffixConfig.maxAffixes()), 2+Math.max(0,level)/AffixConfig.levelsPerAffix());
     }
     /** Index is the exact number of distinct ordinary affixes; every eligible mob has at least one. */
     public static double[] probabilities(int level) {
@@ -26,7 +26,7 @@ public final class AffixDistribution {
         var probabilities=probabilities(level);double cumulative=0;
         int count=probabilities.length-1;
         for(int i=0;i<probabilities.length;i++){cumulative+=probabilities[i];if(roll<cumulative){count=i;break;}}
-        return boss?Math.max(5,count):Math.max(1,count);
+        return boss?Math.max(AffixConfig.bossMinAffixes(),count):Math.max(1,count);
     }
     public static EnumSet<MobAffix> choose(int count,long seed) {return choose(count,seed,affix->true);}
     /**
