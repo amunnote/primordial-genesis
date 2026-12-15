@@ -106,7 +106,84 @@ public final class ShotScript {
                     double scale=mc.getWindow().getGuiScale();
                     org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(),Double.parseDouble(parts[1])*scale,Double.parseDouble(parts[2])*scale);
                 }
+                // curios | pick ID | put SLOT | report TAG: the Curios screen worked as a player would, click by click (each
+                // click goes to the server as a normal menu click, so the slot's own checks decide what is taken)
+                case "curios"->{
+                    top.theillusivec4.curios.common.network.NetworkHandler.INSTANCE.sendToServer(new top.theillusivec4.curios.common.network.client.CPacketOpenCurios(net.minecraft.world.item.ItemStack.EMPTY));
+                    wait=10;return;
+                }
+                case "pick"->{
+                    var key=new net.minecraft.resources.ResourceLocation(parts[1].contains(":")?parts[1]:"primordial:"+parts[1]);
+                    var menu=mc.player.containerMenu;
+                    for(var slot:menu.slots){
+                        if(slot instanceof top.theillusivec4.curios.common.inventory.CurioSlot)continue;
+                        if(key.equals(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(slot.getItem().getItem()))){
+                            mc.gameMode.handleInventoryMouseClick(menu.containerId,slot.index,0,net.minecraft.world.inventory.ClickType.PICKUP,mc.player);
+                            break;
+                        }
+                    }
+                    wait=5;return;
+                }
+                case "put"->{
+                    var menu=mc.player.containerMenu;
+                    for(var slot:menu.slots){
+                        if(slot instanceof top.theillusivec4.curios.common.inventory.CurioSlot curio&&!curio.isCosmetic()&&curio.getIdentifier().equals(parts[1])&&!slot.hasItem()){
+                            mc.gameMode.handleInventoryMouseClick(menu.containerId,slot.index,0,net.minecraft.world.inventory.ClickType.PICKUP,mc.player);
+                            break;
+                        }
+                    }
+                    wait=10;return;
+                }
+                case "report"->{
+                    // what the server holds: the worn curios by slot, and what is still on the cursor
+                    var server=mc.getSingleplayerServer();var uuid=mc.player.getUUID();var dir=mc.gameDirectory.toPath();var tag=parts.length>1?parts[1]:"?";
+                    if(server!=null)server.execute(()->{
+                        var player=server.getPlayerList().getPlayer(uuid);if(player==null)return;
+                        var out=new StringBuilder("== "+tag+" cursor="+net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(player.containerMenu.getCarried().getItem())
+                            +" menu="+player.containerMenu.getClass().getSimpleName()+"\n");
+                        top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player).ifPresent(inventory->inventory.getCurios().forEach((id,handler)->{
+                            var stacks=handler.getStacks();var names=new java.util.ArrayList<String>();
+                            for(int k=0;k<stacks.getSlots();k++){var stack=stacks.getStackInSlot(k);names.add(stack.isEmpty()?"-":String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem())).replace("primordial:",""));}
+                            out.append("  ").append(id).append(" (").append(stacks.getSlots()).append("): ").append(String.join(", ",names)).append('\n');
+                            if(!handler.getModifiers().isEmpty()||!handler.getCachedModifiers().isEmpty()){
+                                var mods=new java.util.ArrayList<String>();
+                                handler.getModifiers().values().forEach(m->mods.add(m.getId().toString().substring(0,8)+"="+m.getAmount()+(handler.getCachedModifiers().contains(m)?"(cached)":"")));
+                                out.append("     modifiers: ").append(String.join(" ",mods)).append('\n');
+                            }
+                        }));
+                        try{Files.writeString(dir.resolve("automation/positions.txt"),out.toString(),StandardCharsets.UTF_8,java.nio.file.StandardOpenOption.CREATE,java.nio.file.StandardOpenOption.APPEND);}catch(Exception ignored){}
+                    });
+                    wait=2;return;
+                }
+                // nameplate MODE: switch how affixed name tags are drawn (primordial-client.toml), without a restart
+                case "nameplate"->local.primordial.affix.AffixClientConfig.NAMEPLATE.set(local.primordial.affix.AffixClientConfig.Nameplate.valueOf(parts[1].toUpperCase(java.util.Locale.ROOT)));
+                // configscreen: open the mod's settings through the Mods list's Config button factory; click X Y: a left
+                // click at screen (GUI) coordinates on the open screen; close: close it as Escape would
+                case "configscreen"->{
+                    var info=net.minecraftforge.fml.ModList.get().getModContainerById(Primordial.ID).orElseThrow().getModInfo();
+                    var factory=net.minecraftforge.client.ConfigScreenHandler.getScreenFactoryFor(info);
+                    com.mojang.logging.LogUtils.getLogger().info("shot configscreen: factory present {}",factory.isPresent());
+                    factory.ifPresent(f->mc.setScreen(f.apply(mc,new net.minecraft.client.gui.screens.PauseScreen(true))));
+                    wait=5;return;
+                }
+                case "click"->{
+                    if(mc.screen!=null){double x=Double.parseDouble(parts[1]),y=Double.parseDouble(parts[2]);mc.screen.mouseClicked(x,y,0);mc.screen.mouseReleased(x,y,0);}
+                    wait=3;return;
+                }
+                case "close"->{if(mc.screen!=null)mc.screen.onClose();wait=3;return;}
                 case "respawn"->{if(mc.player.isDeadOrDying()||mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen){mc.player.respawn();mc.setScreen(null);}wait=20;return;}
+                case "tooltips"->{   // tooltips FILE ID...: each item's tooltip as the player sees it, written to FILE in the game directory
+                    var out=new StringBuilder();
+                    for(int k=2;k<parts.length;k++){
+                        var key=new net.minecraft.resources.ResourceLocation(parts[k].contains(":")?parts[k]:"primordial:"+parts[k]);
+                        var stack=new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(key));
+                        out.append("== ").append(key).append('\n');
+                        for(var tip:stack.getTooltipLines(mc.player,net.minecraft.world.item.TooltipFlag.NORMAL))out.append(tip.getString()).append('\n');
+                    }
+                    try{Files.writeString(mc.gameDirectory.toPath().resolve(parts[1]),out.toString(),StandardCharsets.UTF_8);}catch(Exception e){System.out.println("[tooltips] "+e);}
+                    marker(mc.gameDirectory.toPath(),"tooltips");
+                    return;
+                }
                 case "icons"->{   // icons SIZE ID...: each item as the inventory draws it, alone on a clear background
                     int size=Integer.parseInt(parts[1]);
                     for(int k=2;k<parts.length;k++){try{IconExport.export(mc,parts[k],size);}catch(Exception e){System.out.println("[icons] "+parts[k]+": "+e);}}

@@ -96,11 +96,14 @@ public final class SageHeartItem extends Item implements ICurioItem {
         }
         for(int number=1;number<=7;number++){
             boolean unlocked=number<=3||(number<=5&&(unlocks&1)!=0)||(number>=6&&(unlocks&2)!=0);
+            // a curse the reader has lifted with its sin absolution is struck out, and says by what
+            var absolver=local.primordial.sage.SinAbsolutions.clientAbsolver(number);
             Component curse=Component.translatable("tooltip.primordial.sage.curse"+number)
-                .withStyle(unlocked?new ChatFormatting[]{ChatFormatting.RED}:new ChatFormatting[]{ChatFormatting.GRAY,ChatFormatting.STRIKETHROUGH});
+                .withStyle(unlocked&&absolver==null?new ChatFormatting[]{ChatFormatting.RED}:new ChatFormatting[]{ChatFormatting.GRAY,ChatFormatting.STRIKETHROUGH});
             var line=Component.translatable("tooltip.primordial.sage.curse_number",number).withStyle(unlocked?ChatFormatting.RED:ChatFormatting.GRAY).append(curse);
             if(number>=4)line.append(Component.translatable(number<=5?"tooltip.primordial.sage.nether_unlock":"tooltip.primordial.sage.end_unlock")
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
+            if(absolver!=null)line.append(Component.translatable("tooltip.primordial.sage.absolved",absolver.getDescription()).withStyle(ChatFormatting.GREEN));
             lines.add(line);
         }
     }

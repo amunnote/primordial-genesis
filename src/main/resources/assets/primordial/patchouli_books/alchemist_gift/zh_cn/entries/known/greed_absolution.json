@@ -1,0 +1,1 @@
+{"name":"赦罪饰品-点金指环","icon":"primordial:greed_absolution","category":"primordial:known","sortnum":70,"advancement":"primordial:known/greed_absolution","secret":true,"pages":[{"type":"patchouli:spotlight","item":"primordial:greed_absolution","link_recipe":false,"text":"$(l)炼制$()：真理炼金仪$(br)$(l)主材料$()：贪婪之印$(br2)$(l)其他材料$()$(li)贪欲金髓 ×2$(li)真理精华 ×1$(li)原初锭 ×2$(li)绿宝石块 ×1"}]}

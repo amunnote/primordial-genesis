@@ -3,6 +3,9 @@ package local.primordial.client;
 import java.util.ArrayList;
 import java.util.List;
 import local.primordial.Primordial;
+import local.primordial.affix.AffixClientConfig;
+import local.primordial.affix.AffixClientConfig.Nameplate;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -16,18 +19,18 @@ import org.joml.Matrix4f;
 
 @Mod.EventBusSubscriber(modid=Primordial.ID,value=Dist.CLIENT)
 public final class AffixNameplateClient {
-    private static final int MAX_WIDTH=160;
     private AffixNameplateClient() {}
 
     @SubscribeEvent public static void render(RenderNameTagEvent event) {
         if(!(event.getEntity() instanceof Mob mob)||!mob.isCustomNameVisible())return;
         var content=event.getContent();
         if(!affixed(content))return;
-        content=strike(content,mob);
+        content=shorten(strike(content,mob),mode(),setting(AffixClientConfig.MAX_AFFIXES,3));
         event.setContent(content);
         var minecraft=Minecraft.getInstance();var font=minecraft.font;
-        if(font.width(content)<=MAX_WIDTH)return;
-        List<Component> lines=wrap(content,font);
+        int maxWidth=setting(AffixClientConfig.MAX_WIDTH,160);
+        if(font.width(content)<=maxWidth)return;
+        List<Component> lines=wrap(content,font,maxWidth);
         if(lines.size()<2)return;
         event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
         var pose=event.getPoseStack();pose.pushPose();
@@ -81,13 +84,39 @@ public final class AffixNameplateClient {
             if(part.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t&&t.getKey().equals("affix.primordial.tag"))return true;
         return content.getString().contains("【");
     }
-    static List<Component> wrap(Component content,Font font) {
+    private static Nameplate mode() {
+        try{return AffixClientConfig.NAMEPLATE.get();}catch(IllegalStateException notLoaded){return Nameplate.FULL;}
+    }
+    private static int setting(net.minecraftforge.common.ForgeConfigSpec.IntValue value,int fallback) {
+        try{return value.get();}catch(IllegalStateException notLoaded){return fallback;}
+    }
+    /**
+     * Shortens an affixed name tag as the player chose (primordial-client.toml). The name is the first part and each
+     * affix tag one part after it; only what is drawn changes, never the mob's name.
+     */
+    static Component shorten(Component content,Nameplate mode,int maxAffixes) {
+        var parts=content.getSiblings();
+        if(mode==Nameplate.FULL||parts.size()<2)return content;
+        var tags=parts.subList(1,parts.size());
+        MutableComponent out=content.plainCopy().withStyle(content.getStyle()).append(parts.get(0));
+        switch(mode){
+            case COUNT->out.append(Component.translatable("affix.primordial.count",tags.size()).withStyle(ChatFormatting.GRAY));
+            case COMPACT->{
+                int shown=Math.min(maxAffixes,tags.size());
+                for(int i=0;i<shown;i++)out.append(tags.get(i));
+                if(tags.size()>shown)out.append(Component.literal(" +"+(tags.size()-shown)).withStyle(ChatFormatting.GRAY));
+            }
+            default->{}
+        }
+        return out;
+    }
+    static List<Component> wrap(Component content,Font font,int maxWidth) {
         List<Component> lines=new ArrayList<>();MutableComponent line=Component.empty();
         var parts=content.getSiblings();
         if(parts.isEmpty())return List.of(content);
         for(var part:parts){
             MutableComponent candidate=Component.empty().append(line).append(part);
-            if(font.width(candidate)>MAX_WIDTH&&!line.getString().isEmpty()){
+            if(font.width(candidate)>maxWidth&&!line.getString().isEmpty()){
                 lines.add(line);line=Component.empty().append(part);
             }else line=candidate;
         }

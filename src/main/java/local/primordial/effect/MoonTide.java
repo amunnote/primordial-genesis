@@ -41,10 +41,10 @@ public final class MoonTide {
     public static boolean tidal(Level level) {return level.dimension()==Level.OVERWORLD;}
     public static int phase(Level level) {return level.getMoonPhase();}
     public static boolean fullMoon(Level level) {return tidal(level)&&phase(level)==0;}
-    public static double health(Level level) {return tidal(level)?HEALTH_BY_PHASE[phase(level)]:0;}
-    public static double attack(Level level) {return tidal(level)?ATTACK_BY_PHASE[phase(level)]:0;}
+    public static double health(Level level) {return tidal(level)&&local.primordial.affix.AffixConfig.moonStrength()?HEALTH_BY_PHASE[phase(level)]:0;}
+    public static double attack(Level level) {return tidal(level)&&local.primordial.affix.AffixConfig.moonStrength()?ATTACK_BY_PHASE[phase(level)]:0;}
     /** one more affix for monsters rolled under a full moon */
-    public static int extraAffixes(Level level) {return fullMoon(level)?1:0;}
+    public static int extraAffixes(Level level) {return fullMoon(level)&&local.primordial.affix.AffixConfig.fullMoonAffix()?1:0;}
     /** a monster the moon moves: what can carry affixes, but no boss of this mod */
     static boolean moved(LivingEntity entity) {
         return entity instanceof Mob mob&&!(entity instanceof local.primordial.boss.SinEntity)&&AffixEvents.eligible(mob,AffixEvents.isBoss(mob));

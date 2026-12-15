@@ -15,26 +15,39 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("primordial")
 @PrefixGameTestTemplate(false)
 public final class RecipeLootGameTests {
-    /** the laboratory chest draws on five recipe rules in the overworld: its own four and the overworld-wide one */
+    /** a recipe for a charm or an accessory, or the charm or accessory itself (CharmLootModifier's) */
+    static boolean charmOrAccessory(net.minecraft.world.item.ItemStack stack) {
+        if(stack.getItem() instanceof AlchemyRecipeItem){var id=AlchemyRecipeItem.recipe(stack);return id!=null&&(id.getPath().endsWith("_charm")||id.getPath().endsWith("_accessory"));}
+        var id=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
+        return id!=null&&(id.getPath().endsWith("_charm")||id.getPath().equals("glowstone_earring"));
+    }
+    static boolean charm(net.minecraft.world.item.ItemStack stack) {
+        if(stack.getItem() instanceof AlchemyRecipeItem){var id=AlchemyRecipeItem.recipe(stack);return id!=null&&id.getPath().endsWith("_charm");}
+        var id=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());return id!=null&&id.getPath().endsWith("_charm");
+    }
     @GameTest(template="empty",timeoutTicks=400) public static void atMostOneRecipePerChest(GameTestHelper helper) {
         var level=helper.getLevel();
         var table=level.getServer().getLootData().getLootTable(new ResourceLocation(Primordial.ID,"chests/alchemy_laboratory"));
-        var counts=new HashMap<String,Integer>();int rolls=3000,withRecipe=0;
+        var counts=new HashMap<String,Integer>();int rolls=3000,withCharm=0;
         for(int i=0;i<rolls;i++){
             var params=new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN,helper.absoluteVec(new net.minecraft.world.phys.Vec3(1,2,1))).create(LootContextParamSets.CHEST);
-            int recipes=0;
-            for(var stack:table.getRandomItems(params))if(stack.getItem() instanceof AlchemyRecipeItem){
-                recipes+=stack.getCount();counts.merge(String.valueOf(AlchemyRecipeItem.recipe(stack)),1,Integer::sum);}
-            helper.assertTrue(recipes<=1,"a chest held "+recipes+" recipes");
-            if(recipes==1)withRecipe++;
+            int charms=0,accessories=0,others=0;
+            for(var stack:table.getRandomItems(params)){
+                if(charmOrAccessory(stack)){if(charm(stack))charms++;else accessories++;
+                    counts.merge(stack.getItem() instanceof AlchemyRecipeItem?String.valueOf(AlchemyRecipeItem.recipe(stack)):stack.getItem().toString(),1,Integer::sum);}
+                else if(stack.getItem() instanceof AlchemyRecipeItem)others+=stack.getCount();
+            }
+            // CharmLootModifier: at most one charm and two accessories; the other recipe rules still give at most one
+            helper.assertTrue(charms<=1&&accessories<=2&&others<=1,"a chest held "+charms+" charms, "+accessories+" accessories, "+others+" other recipes");
+            if(charms==1)withCharm++;
         }
-        // with four 50% rules, one 20% and the 30% transcription rule, about 1-0.5^4*0.8*0.7 = 96.5% of chests get a recipe
-        helper.assertTrue(withRecipe>rolls*0.92,"share of chests with a recipe: "+withRecipe+"/"+rolls);
-        // the four laboratory recipes have the same chance, so they stay about equally common
-        String[] lab={"breaking_edge_charm","spellbreaker_charm","hundred_forged_charm","crystal_vestment_charm"};
-        int min=Integer.MAX_VALUE,max=0;
-        for(String id:lab){int n=counts.getOrDefault(Primordial.ID+":"+id,0);min=Math.min(min,n);max=Math.max(max,n);}
-        helper.assertTrue(min>0&&max<min*1.35,"laboratory recipes roughly even: "+counts);
+        // an alchemist's chest: a charm 60% of the time (0.12 x5)
+        helper.assertTrue(withCharm>rolls*0.5&&withCharm<rolls*0.7,"share of chests with a charm: "+withCharm+"/"+rolls);
+        // the first tier is commoner than the third
+        int first=counts.getOrDefault(Primordial.ID+":breaking_edge_charm",0),third=counts.getOrDefault(Primordial.ID+":law_of_gale_charm",0);
+        helper.assertTrue(first>third&&third>0,"first tier commoner than the third, and the third still found: "+first+" / "+third);
+        // a charm of the nether alone is not found in the overworld's chests
+        helper.assertTrue(!counts.containsKey(Primordial.ID+":law_of_arms_charm"),"the nether's law of arms stays in the nether: "+counts.keySet());
         helper.succeed();
     }
 }

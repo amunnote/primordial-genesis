@@ -22,6 +22,7 @@ final class KnowledgeGate {
         else if(AlchemyKnowledge.epiphanyOnly(knowledge)) {
             if(knowledge.equals(local.primordial.boss.SinBosses.PRIMORDIAL_SIGIL_RECIPE))
                 return Component.translatable("jei.primordial.learn.sigil",(int)local.primordial.spirit.PrimordialTemple.WITNESS);
+            if(local.primordial.sage.SinAbsolutions.recipe(knowledge))return Component.translatable("jei.primordial.learn.absolution");
             return Component.translatable("jei.primordial.learn.core",local.primordial.effect.WorldCores.AFFIXES_REQUIRED);
         } else if(AlchemyKnowledge.TRANSMUTATION_SOURCE.equals(knowledge))key="transmutation";
         else if(AlchemyKnowledge.TRUTH_ESSENCE.equals(knowledge))

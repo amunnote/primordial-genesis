@@ -16,7 +16,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class MenuDropNetwork {
     public static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(
-        new ResourceLocation("primordial","menu_drop"),()->"19","19"::equals,"19"::equals);
+        new ResourceLocation("primordial","menu_drop"),()->"20","20"::equals,"20"::equals);
     private MenuDropNetwork() {}
     public static void init() {
         local.primordial.guide.GuideNetwork.init();
@@ -52,6 +52,30 @@ public final class MenuDropNetwork {
             Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(17,BossBarState.class,BossBarState::encode,BossBarState::decode,BossBarState::handle,
             Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(18,FeedbackPrefs.class,FeedbackPrefs::encode,FeedbackPrefs::decode,FeedbackPrefs::handle,
+            Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(19,Unguarded.class,Unguarded::encode,Unguarded::decode,Unguarded::handle,
+            Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+    /** a charm wearer an operator's /kill has left unguarded, or guarded again (see KillCommandBypass) */
+    public record Unguarded(java.util.UUID player,boolean unguarded) {
+        static void encode(Unguarded packet,FriendlyByteBuf buffer){buffer.writeUUID(packet.player);buffer.writeBoolean(packet.unguarded);}
+        static Unguarded decode(FriendlyByteBuf buffer){return new Unguarded(buffer.readUUID(),buffer.readBoolean());}
+        static void handle(Unguarded packet,Supplier<NetworkEvent.Context> supplier){
+            var context=supplier.get();
+            context.enqueueWork(()->local.primordial.effect.Protection.unguard(packet.player,packet.unguarded));
+            context.setPacketHandled(true);
+        }
+    }
+    /** a player's own choice (primordial-client.toml) of whether they see and hear damage feedback */
+    public record FeedbackPrefs(boolean particles,boolean sounds) {
+        static void encode(FeedbackPrefs packet,FriendlyByteBuf buffer){buffer.writeBoolean(packet.particles);buffer.writeBoolean(packet.sounds);}
+        static FeedbackPrefs decode(FriendlyByteBuf buffer){return new FeedbackPrefs(buffer.readBoolean(),buffer.readBoolean());}
+        static void handle(FeedbackPrefs packet,Supplier<NetworkEvent.Context> supplier){
+            var context=supplier.get();var player=context.getSender();
+            if(player!=null)context.enqueueWork(()->local.primordial.affix.DamageFeedback.prefer(player,packet.particles,packet.sounds));
+            context.setPacketHandled(true);
+        }
     }
     /** The status page asks for the server's attribute values: many attributes (attack damage among them) are not synced. */
     public record StatusRequest() {

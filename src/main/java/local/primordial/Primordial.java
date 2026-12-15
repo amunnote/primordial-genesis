@@ -179,6 +179,8 @@ public final class Primordial {
             LOOT_MODIFIERS.register("alchemy_recipe_in_chests", local.primordial.alchemy.AlchemyRecipeLootModifier.CODEC);
     public static final RegistryObject<com.mojang.serialization.Codec<local.primordial.alchemy.ItemLootModifier>> ITEM_LOOT =
             LOOT_MODIFIERS.register("item_in_chests", local.primordial.alchemy.ItemLootModifier.CODEC);
+    public static final RegistryObject<com.mojang.serialization.Codec<local.primordial.alchemy.CharmLootModifier>> CHARM_LOOT =
+            LOOT_MODIFIERS.register("charm_loot", local.primordial.alchemy.CharmLootModifier.CODEC);
     public static final DeferredRegister<net.minecraft.world.item.crafting.RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, ID);
     public static final RegistryObject<net.minecraft.world.item.crafting.RecipeSerializer<?>> KNOWLEDGE_SHAPED =
@@ -198,10 +200,12 @@ public final class Primordial {
                 local.primordial.affix.AffixConfig.SPEC);
         net.minecraftforge.fml.ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.COMMON,
                 local.primordial.qinglong.WorldConfig.SPEC, ID + "-world.toml");
+        net.minecraftforge.fml.ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT,
+                local.primordial.affix.AffixClientConfig.SPEC);
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) local.primordial.client.NameplateSettingsScreen.register();
         local.primordial.network.MenuDropNetwork.init();
         net.minecraftforge.common.crafting.CraftingHelper.register(local.primordial.affix.WeaponIngredient.ID, local.primordial.affix.WeaponIngredient.SERIALIZER);
         net.minecraftforge.common.crafting.CraftingHelper.register(local.primordial.affix.ArmorIngredient.ID, local.primordial.affix.ArmorIngredient.SERIALIZER);
-        local.primordial.effect.AttributeCeiling.lift();
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         bus.addListener((net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent e) -> e.enqueueWork(local.primordial.effect.AttributeCeiling::lift));        ITEMS.register(bus);
         BLOCKS.register(bus);
@@ -245,6 +249,7 @@ public final class Primordial {
                     for (var accessory : local.primordial.affix.AffixAccessories.ITEMS.values()) output.accept(accessory.get());
                     for (var core : local.primordial.effect.WorldCores.CORES.values()) output.accept(core.get());
                     output.accept(local.primordial.effect.WorldCores.WORLD_CORE.get());output.accept(local.primordial.boss.SinBosses.SEVEN_SINS.get());
+                    for (var absolution : local.primordial.sage.SinAbsolutions.ITEMS.values()) output.accept(absolution.get());
                 }).build());
         tabs.register("blocks", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.primordial.blocks"))

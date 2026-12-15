@@ -13,6 +13,7 @@ public final class AffixEligibility {
     private AffixEligibility() {}
 
     public static boolean usable(Mob mob,MobAffix affix) {
+        if(!AffixConfig.affixAllowed(affix))return false;
         return switch(affix) {
             // homes the mob's own projectiles
             case CAUSALITY -> shoots(mob);

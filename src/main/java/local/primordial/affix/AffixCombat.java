@@ -36,9 +36,12 @@ public final class AffixCombat {
         double pierce=source.getEntity() instanceof LivingEntity living?armorPierce(victim,living):0;
         // Breach (a bond): the stacks the attacker built on this target thin its armor
         double breach=source.getEntity() instanceof LivingEntity living?AffixBonds.breachFactor(victim,living):1;
-        if(pierce<=0&&breach>=1)return null;
+        // Pride absolved: the hit passes armor whole; Envy absolved: armor above the attacker's own does not count
+        if(local.primordial.sage.SinAbsolutions.prideTrue(source))return amount;
+        double worn=victim.getArmorValue(),counted=local.primordial.sage.SinAbsolutions.envyArmor(victim,source.getEntity(),worn);
+        if(pierce<=0&&breach>=1&&counted>=worn)return null;
         ((local.primordial.mixin.AffixLivingAccess)victim).angelAffixHurtArmor(source,amount);
-        float armor=(float)(victim.getArmorValue()*(1-pierce)*breach);
+        float armor=(float)(counted*(1-pierce)*breach);
         return CombatRules.getDamageAfterAbsorb(amount,armor,(float)victim.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
     }
     /** how much of the victim's armor the attacker ignores: a mob's Armor Pierce affix, or a charm's or the accessory's pierce */
@@ -76,7 +79,7 @@ public final class AffixCombat {
     public static float incoming(AffixState victim,DamageSource source,float amount) {
         if(victim==null)return amount;
         // true and fixed damage pass every resistance
-        if(!AffixDamage.mitigable(source))return amount;
+        if(!AffixDamage.mitigable(source)||local.primordial.sage.SinAbsolutions.prideTrue(source))return amount;
         boolean physical=physical(source);
         var hitter=source.getEntity() instanceof LivingEntity living?living:null;
         if(!physical&&AffixAccessories.acts(victim,MobAffix.MAGIC_RESISTANCE,hitter)||physical&&AffixAccessories.acts(victim,MobAffix.PHYSICAL_RESISTANCE,hitter)) {

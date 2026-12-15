@@ -21,6 +21,10 @@ import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
 
 public final class AngelCharmItem extends Item implements ICurioItem {
+    /** kept through death: an operator's /kill (killCommandBypass) is the only way its wearer dies, and takes no charm */
+    @Override public top.theillusivec4.curios.api.type.capability.ICurio.DropRule getDropRule(SlotContext context,net.minecraft.world.damagesource.DamageSource source,int looting,boolean recentlyHit,ItemStack stack) {
+        return top.theillusivec4.curios.api.type.capability.ICurio.DropRule.ALWAYS_KEEP;
+    }
     public AngelCharmItem() { super(new Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)); }
     @Override public Component getName(ItemStack stack) { return RainbowText.animated(Component.translatable(getDescriptionId(stack))); }
     @Override public boolean canEquip(SlotContext context, ItemStack stack) {

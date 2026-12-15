@@ -18,6 +18,8 @@ public abstract class CharmResistanceMixin {
     @Inject(method="getDamageAfterMagicAbsorb",at=@At("HEAD"),cancellable=true)
     private void angelCharmResistancePierce(DamageSource source,float amount,CallbackInfoReturnable<Float> callback) {
         var self=(LivingEntity)(Object)this;
+        // Pride absolved: the hit is as true damage, so Resistance and Protection do not lessen it
+        if(!self.level().isClientSide&&local.primordial.sage.SinAbsolutions.prideTrue(source)){callback.setReturnValue(amount);return;}
         if(self.level().isClientSide||source.is(DamageTypeTags.BYPASSES_EFFECTS)||source.is(DamageTypeTags.BYPASSES_RESISTANCE)
             ||!self.hasEffect(MobEffects.DAMAGE_RESISTANCE)||!(source.getEntity() instanceof LivingEntity attacker))return;
         double pierce=AlchemyCharmItem.resistancePierce(attacker);

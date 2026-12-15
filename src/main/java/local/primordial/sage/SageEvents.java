@@ -56,7 +56,7 @@ public final class SageEvents {
     }
     @SubscribeEvent(priority=EventPriority.LOWEST) public static void hurt(LivingHurtEvent event) {
         if(event.getSource().getEntity() instanceof Player player&&SageHeart.active(player)
-            &&SageHeart.endUnlocked(player)&&!Protection.active(player)) {
+            &&SageHeart.endUnlocked(player)&&!Protection.active(player)&&!SinAbsolutions.wears(player,local.primordial.affix.BossAffix.WRATH)) {
             // what share of its harm the weapon keeps: all for a true alchemical treasure, 75% for a pseudo one, half for anything else
             float share;
             if(event.getSource().getDirectEntity() instanceof Projectile projectile&&projectile.getPersistentData().contains(PROJECTILE_SHARE))

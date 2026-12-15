@@ -7,6 +7,7 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -41,12 +42,23 @@ public final class DamageFeedback {
     private static final int SOUND_GAP=4;
     /** when each creature last sounded each look (server thread only) */
     private static final Map<LivingEntity,long[]> SOUNDED=new WeakHashMap<>();
+    /** players who turned the particles or the sounds off for themselves (primordial-client.toml) */
+    private static final java.util.Set<java.util.UUID> NO_PARTICLES=java.util.concurrent.ConcurrentHashMap.newKeySet(),NO_SOUNDS=java.util.concurrent.ConcurrentHashMap.newKeySet();
     private DamageFeedback() {}
+    public static void prefer(ServerPlayer player,boolean particles,boolean sounds) {
+        if(particles)NO_PARTICLES.remove(player.getUUID());else NO_PARTICLES.add(player.getUUID());
+        if(sounds)NO_SOUNDS.remove(player.getUUID());else NO_SOUNDS.add(player.getUUID());
+    }
+    public static boolean seesParticles(ServerPlayer player) {return !NO_PARTICLES.contains(player.getUUID());}
+    public static boolean hearsSounds(ServerPlayer player) {return !NO_SOUNDS.contains(player.getUUID());}
+    @SubscribeEvent public static void forget(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        NO_PARTICLES.remove(event.getEntity().getUUID());NO_SOUNDS.remove(event.getEntity().getUUID());
+    }
 
     /** the look of this hit: fixed and true by their types, then magic, then physical; null for the rest (fire, falls...) */
     public static Look look(DamageSource source) {
         if(AffixDamage.isFixed(source))return Look.FIXED;
-        if(AffixDamage.isTrue(source))return Look.TRUE;
+        if(AffixDamage.isTrue(source)||local.primordial.sage.SinAbsolutions.prideTrue(source))return Look.TRUE;
         if(source.is(AffixCombat.MAGIC))return Look.MAGIC;
         if(AffixCombat.physical(source))return Look.PHYSICAL;
         return null;
@@ -54,7 +66,7 @@ public final class DamageFeedback {
 
     @SubscribeEvent(priority=EventPriority.LOWEST) public static void landed(LivingDamageEvent event) {
         var victim=event.getEntity();float amount=event.getAmount();
-        if(amount<=0||!(victim.level() instanceof ServerLevel level)||!AffixConfig.DAMAGE_FEEDBACK.get())return;
+        if(amount<=0||!(victim.level() instanceof ServerLevel level)||!AffixConfig.damageParticles()&&!AffixConfig.damageSounds())return;
         var source=event.getSource();var look=look(source);
         if(look!=null)show(level,victim,look,amount);
         if(look!=Look.FIXED&&look!=Look.TRUE&&AffixDamage.kind(source)==AffixDamage.Kind.ADAPTIVE)show(level,victim,Look.ADAPTIVE,amount);
@@ -63,16 +75,24 @@ public final class DamageFeedback {
     static void show(ServerLevel level,LivingEntity victim,Look look,float amount) {
         double x=victim.getX(),y=victim.getY()+victim.getBbHeight()*0.6,z=victim.getZ(),w=victim.getBbWidth()*0.4;
         int count=Math.min(18,3+(int)(amount/2));
-        level.sendParticles(look.dust,x,y,z,count,w,victim.getBbHeight()*0.25,w,0.02);
-        level.sendParticles(look.accent,x,y,z,Math.max(1,count/3),w,victim.getBbHeight()*0.2,w,look==Look.TRUE||look==Look.PHYSICAL?0.03:0.1);
-        if(look==Look.ADAPTIVE)for(int i=0;i<12;i++){   // a ring round the middle
-            double a=i*Math.PI/6,r=victim.getBbWidth()*0.8+0.2;
-            level.sendParticles(look.dust,x+Math.cos(a)*r,y,z+Math.sin(a)*r,1,0,0,0,0);
+        // sent to each player on their own (as the game does, within 32 blocks), leaving out those who turned it off
+        if(AffixConfig.damageParticles())for(var player:level.players()){
+            if(!seesParticles(player))continue;
+            level.sendParticles(player,look.dust,false,x,y,z,count,w,victim.getBbHeight()*0.25,w,0.02);
+            level.sendParticles(player,look.accent,false,x,y,z,Math.max(1,count/3),w,victim.getBbHeight()*0.2,w,look==Look.TRUE||look==Look.PHYSICAL?0.03:0.1);
+            if(look==Look.ADAPTIVE)for(int i=0;i<12;i++){   // a ring round the middle
+                double a=i*Math.PI/6,r=victim.getBbWidth()*0.8+0.2;
+                level.sendParticles(player,look.dust,false,x+Math.cos(a)*r,y,z+Math.sin(a)*r,1,0,0,0,0);
+            }
         }
-        if(look.sound==null||!AffixConfig.DAMAGE_FEEDBACK_SOUNDS.get())return;
+        if(look.sound==null||!AffixConfig.damageSounds())return;
         long now=level.getGameTime();var last=SOUNDED.computeIfAbsent(victim,v->new long[Look.values().length]);
         if(now-last[look.ordinal()]<SOUND_GAP)return;
         last[look.ordinal()]=now;
-        level.playSound(null,x,y,z,look.sound,SoundSource.PLAYERS,look.volume,look.pitch*(0.95F+victim.getRandom().nextFloat()*0.1F));
+        float pitch=look.pitch*(0.95F+victim.getRandom().nextFloat()*0.1F);long seed=level.getRandom().nextLong();
+        double range=16*Math.max(1,look.volume);   // how far the game itself sends a sound this loud
+        var sound=net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(look.sound);
+        for(var player:level.players())if(hearsSounds(player)&&player.distanceToSqr(x,y,z)<range*range)
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(sound,SoundSource.PLAYERS,x,y,z,look.volume,pitch,seed));
     }
 }
