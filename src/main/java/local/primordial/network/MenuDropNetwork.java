@@ -16,7 +16,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class MenuDropNetwork {
     public static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(
-        new ResourceLocation("primordial","menu_drop"),()->"20","20"::equals,"20"::equals);
+        new ResourceLocation("primordial","menu_drop"),()->"21","21"::equals,"21"::equals);
     private MenuDropNetwork() {}
     public static void init() {
         local.primordial.guide.GuideNetwork.init();
@@ -56,6 +56,21 @@ public final class MenuDropNetwork {
             Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(19,Unguarded.class,Unguarded::encode,Unguarded::decode,Unguarded::handle,
             Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(20,GiftValues.class,GiftValues::encode,GiftValues::decode,GiftValues::handle,
+            Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+    /** the server's [sageGift] and [alchemistGift] values, so the client's tooltips, status page and guide show them */
+    public record GiftValues(java.util.Map<String,String> values) {
+        static void encode(GiftValues packet,FriendlyByteBuf buffer){buffer.writeMap(packet.values,FriendlyByteBuf::writeUtf,FriendlyByteBuf::writeUtf);}
+        static GiftValues decode(FriendlyByteBuf buffer){return new GiftValues(buffer.readMap(FriendlyByteBuf::readUtf,FriendlyByteBuf::readUtf));}
+        static void handle(GiftValues packet,Supplier<NetworkEvent.Context> supplier){
+            var context=supplier.get();
+            context.enqueueWork(()->local.primordial.sage.GiftConfig.receive(packet.values));
+            context.setPacketHandled(true);
+        }
+    }
+    public static void syncGift(ServerPlayer player) {
+        if(player.connection!=null)CHANNEL.send(PacketDistributor.PLAYER.with(()->player),new GiftValues(local.primordial.sage.GiftConfig.snapshot()));
     }
     /** a charm wearer an operator's /kill has left unguarded, or guarded again (see KillCommandBypass) */
     public record Unguarded(java.util.UUID player,boolean unguarded) {

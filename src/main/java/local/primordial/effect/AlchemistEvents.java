@@ -26,7 +26,7 @@ public final class AlchemistEvents {
     @SubscribeEvent public static void alchemistGiftOnFirstLogin(PlayerEvent.PlayerLoggedInEvent event) {
         var player=event.getEntity();var data=player.getPersistentData();
         CompoundTag persisted=data.getCompound(Player.PERSISTED_NBT_TAG);
-        if(persisted.getBoolean(GIFT_GIVEN))return;
+        if(persisted.getBoolean(GIFT_GIVEN)||!local.primordial.sage.GiftConfig.get(local.primordial.sage.GiftConfig.ALCHEMIST_GIVE_ON_FIRST_JOIN))return;
         // keep trying on later logins if the inventory is full now
         if(player.getInventory().add(new net.minecraft.world.item.ItemStack(Primordial.ALCHEMIST_GIFT.get()))){
             persisted.putBoolean(GIFT_GIVEN,true);data.put(Player.PERSISTED_NBT_TAG,persisted);

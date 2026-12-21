@@ -64,7 +64,7 @@ public final class BossBars {
 
     public static void update(UUID bar,String boss,int entity,int flags,int count,float meter,int accent) {STATES.put(bar,new State(boss,entity,flags,count,meter,accent));}
     public static State state(UUID bar) {return STATES.get(bar);}
-    @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut event) {STATES.clear();TRAIL.clear();STAND_INS.clear();}
+    @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut event) {STATES.clear();TRAIL.clear();STAND_INS.clear();local.primordial.sage.GiftConfig.receive(null);}
 
     @SubscribeEvent public static void draw(CustomizeGuiOverlayEvent.BossEventProgress event) {
         var bar=event.getBossEvent();var state=STATES.get(bar.getId());

@@ -34,6 +34,7 @@ public final class RecipeTierClient {
     @Mod.EventBusSubscriber(modid=Primordial.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
     public static final class Setup {
         @SubscribeEvent public static void setup(FMLClientSetupEvent event) {event.enqueueWork(()->{
+            if(net.minecraftforge.fml.ModList.get().isLoaded("patchouli"))local.primordial.compat.patchouli.PatchouliBook.registerFunctions();
             var tier=new ResourceLocation(Primordial.ID,"tier");
             ItemProperties.register(Primordial.ALCHEMY_RECIPE.get(),tier,(stack,level,entity,seed)->recipeTier(AlchemyRecipeItem.recipe(stack))/10F);
             ItemProperties.register(Primordial.RECIPE_FRAGMENT.get(),tier,(stack,level,entity,seed)->RecipeFragmentItem.tier(stack)/10F);

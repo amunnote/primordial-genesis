@@ -58,7 +58,9 @@ public final class AffixConfig {
         builder.push("damageFeedback");
         DAMAGE_FEEDBACK=builder.comment("Particles where a hit lands, by its kind: physical, magic, true, fixed, adaptive. Each player can also turn them off in primordial-client.toml.").define("particles",true);
         DAMAGE_FEEDBACK_SOUNDS=builder.comment("A sound for magic, true, fixed and adaptive hits (physical keeps the game's own). Each player can also turn them off in primordial-client.toml.").define("sounds",true);
-        builder.pop();SPEC=builder.build();
+        builder.pop();
+        local.primordial.sage.GiftConfig.define(builder);
+        SPEC=builder.build();
     }
     private AffixConfig() {}
 

@@ -1,5 +1,8 @@
 package local.primordial.item;
 
+import local.primordial.sage.GiftConfig;
+import local.primordial.sage.SageText;
+
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 import java.util.List;
@@ -36,9 +39,11 @@ public final class SageHeartItem extends Item implements ICurioItem {
     @Override public Multimap<Attribute, AttributeModifier> getAttributeModifiers(SlotContext context, UUID uuid, ItemStack stack) {
         Multimap<Attribute, AttributeModifier> modifiers=HashMultimap.create();
         if(context.cosmetic())return modifiers;
-        modifiers.put(Attributes.LUCK,new AttributeModifier(uuid,"primordial.sage_luck",10,AttributeModifier.Operation.ADDITION));
-        CuriosApi.addSlotModifier(modifiers,Primordial.ALCHEMICAL_SLOT,uuid,1,AttributeModifier.Operation.ADDITION);
-        CuriosApi.addSlotModifier(modifiers,Primordial.ALCHEMICAL_ACCESSORY_SLOT,uuid,3,AttributeModifier.Operation.ADDITION);
+        double luck=GiftConfig.get(GiftConfig.LUCK);
+        if(luck>0)modifiers.put(Attributes.LUCK,new AttributeModifier(uuid,"primordial.sage_luck",luck,AttributeModifier.Operation.ADDITION));
+        int charms=GiftConfig.get(GiftConfig.CHARM_SLOTS),accessories=GiftConfig.get(GiftConfig.ACCESSORY_SLOTS);
+        if(charms>0)CuriosApi.addSlotModifier(modifiers,Primordial.ALCHEMICAL_SLOT,uuid,charms,AttributeModifier.Operation.ADDITION);
+        if(accessories>0)CuriosApi.addSlotModifier(modifiers,Primordial.ALCHEMICAL_ACCESSORY_SLOT,uuid,accessories,AttributeModifier.Operation.ADDITION);
         return modifiers;
     }
     @Override public void onUnequip(SlotContext context, ItemStack replacement, ItemStack stack) {
@@ -55,34 +60,41 @@ public final class SageHeartItem extends Item implements ICurioItem {
     @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.primordial.sage.intro").withStyle(ChatFormatting.GOLD));
         lines.add(Component.translatable("tooltip.primordial.sage.progress").withStyle(ChatFormatting.GOLD));
-        lines.add(Component.literal("1%").withStyle(ChatFormatting.GREEN)
-            .append(Component.translatable("tooltip.primordial.sage.damage_label").withStyle(ChatFormatting.GOLD)));
-        lines.add(Component.literal("0.5%").withStyle(ChatFormatting.GREEN)
-            .append(Component.translatable("tooltip.primordial.sage.reduction_label").withStyle(ChatFormatting.GOLD)));
-        lines.add(Component.literal("1%").withStyle(ChatFormatting.GREEN)
-            .append(Component.translatable("tooltip.primordial.sage.luck_growth_label").withStyle(ChatFormatting.GOLD)));
-        lines.add(Component.translatable("tooltip.primordial.sage.max_prefix").withStyle(ChatFormatting.GOLD)
-            .append(Component.literal("33%").withStyle(ChatFormatting.GREEN)));
-        lines.add(Component.literal("+10").withStyle(ChatFormatting.GREEN)
-            .append(Component.translatable("tooltip.primordial.sage.luck_label").withStyle(ChatFormatting.GOLD)));
-        lines.add(Component.literal("+1").withStyle(ChatFormatting.GREEN)
-            .append(Component.translatable("tooltip.primordial.sage.charm_slots_label").withStyle(ChatFormatting.GOLD)));
-        lines.add(Component.literal("+3").withStyle(ChatFormatting.GREEN)
-            .append(Component.translatable("tooltip.primordial.sage.accessory_slots_label").withStyle(ChatFormatting.GOLD)));
+        double damageCap=GiftConfig.get(GiftConfig.DAMAGE_CAP),reductionCap=GiftConfig.get(GiftConfig.REDUCTION_CAP),luckCap=GiftConfig.get(GiftConfig.LUCK_CAP);
+        boolean oneCap=damageCap==reductionCap&&reductionCap==luckCap;
+        growth(lines,GiftConfig.get(GiftConfig.DAMAGE_PER_ADVANCEMENT),"damage_label",oneCap?-1:damageCap);
+        growth(lines,GiftConfig.get(GiftConfig.REDUCTION_PER_ADVANCEMENT),"reduction_label",oneCap?-1:reductionCap);
+        growth(lines,GiftConfig.get(GiftConfig.LUCK_PER_ADVANCEMENT),"luck_growth_label",oneCap?-1:luckCap);
+        if(oneCap)lines.add(Component.translatable("tooltip.primordial.sage.max_prefix").withStyle(ChatFormatting.GOLD)
+            .append(Component.literal(SageText.percent(damageCap)).withStyle(ChatFormatting.GREEN)));
+        gives(lines,"+"+SageText.number(GiftConfig.get(GiftConfig.LUCK)),"luck_label");
+        gives(lines,"+"+GiftConfig.get(GiftConfig.CHARM_SLOTS),"charm_slots_label");
+        gives(lines,"+"+GiftConfig.get(GiftConfig.ACCESSORY_SLOTS),"accessory_slots_label");
         lines.add(Component.translatable("tooltip.primordial.sage.warning").withStyle(ChatFormatting.RED));
         boolean client=net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient();
         appendAdvancementBonus(lines,client&&net.minecraft.client.gui.screens.Screen.hasShiftDown());
         appendCurses(lines,client&&net.minecraft.client.gui.screens.Screen.hasAltDown(),SageProgress.clientUnlocks());
     }
+    private static void growth(List<Component> lines,double share,String label,double cap) {
+        if(share<=0)return;
+        var line=Component.literal(SageText.percent(share)).withStyle(ChatFormatting.GREEN)
+            .append(Component.translatable("tooltip.primordial.sage."+label).withStyle(ChatFormatting.GOLD));
+        if(cap>=0)line.append(Component.translatable("tooltip.primordial.sage.cap",SageText.percent(cap)).withStyle(ChatFormatting.GOLD));
+        lines.add(line);
+    }
+    private static void gives(List<Component> lines,String amount,String label) {
+        if(amount.equals("+0"))return;
+        lines.add(Component.literal(amount).withStyle(ChatFormatting.GREEN).append(Component.translatable("tooltip.primordial.sage."+label).withStyle(ChatFormatting.GOLD)));
+    }
     public static void appendAdvancementBonus(List<Component> lines,boolean shift) {
         if(shift){
             int count=SageProgress.clientCount();
             lines.add(Component.translatable("tooltip.primordial.sage.current_damage").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(String.format(java.util.Locale.ROOT,"+%.0f%%",SageProgress.damageBonus(count)*100)).withStyle(ChatFormatting.GREEN)));
+                .append(Component.literal("+"+SageText.percent(SageProgress.damageBonus(count))).withStyle(ChatFormatting.GREEN)));
             lines.add(Component.translatable("tooltip.primordial.sage.current_reduction").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(String.format(java.util.Locale.ROOT,"+%.1f%%",SageProgress.reductionBonus(count)*100)).withStyle(ChatFormatting.GREEN)));
+                .append(Component.literal("+"+SageText.percent(SageProgress.reductionBonus(count))).withStyle(ChatFormatting.GREEN)));
             lines.add(Component.translatable("tooltip.primordial.sage.current_luck").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(String.format(java.util.Locale.ROOT,"+%.0f%%",SageProgress.luckBonus(count)*100)).withStyle(ChatFormatting.GREEN)));
+                .append(Component.literal("+"+SageText.percent(SageProgress.luckBonus(count))).withStyle(ChatFormatting.GREEN)));
         }else lines.add(Component.translatable("tooltip.primordial.sage.shift_prefix").withStyle(ChatFormatting.GOLD)
             .append(Component.literal("Shift").withStyle(ChatFormatting.GREEN))
             .append(Component.translatable("tooltip.primordial.sage.shift_suffix").withStyle(ChatFormatting.GOLD)));
@@ -96,14 +108,16 @@ public final class SageHeartItem extends Item implements ICurioItem {
         }
         for(int number=1;number<=7;number++){
             boolean unlocked=number<=3||(number<=5&&(unlocks&1)!=0)||(number>=6&&(unlocks&2)!=0);
+            boolean on=SageText.curseOn(number);
             // a curse the reader has lifted with its sin absolution is struck out, and says by what
             var absolver=local.primordial.sage.SinAbsolutions.clientAbsolver(number);
-            Component curse=Component.translatable("tooltip.primordial.sage.curse"+number)
-                .withStyle(unlocked&&absolver==null?new ChatFormatting[]{ChatFormatting.RED}:new ChatFormatting[]{ChatFormatting.GRAY,ChatFormatting.STRIKETHROUGH});
+            Component curse=SageText.curse(number)
+                .withStyle(unlocked&&on&&absolver==null?new ChatFormatting[]{ChatFormatting.RED}:new ChatFormatting[]{ChatFormatting.GRAY,ChatFormatting.STRIKETHROUGH});
             var line=Component.translatable("tooltip.primordial.sage.curse_number",number).withStyle(unlocked?ChatFormatting.RED:ChatFormatting.GRAY).append(curse);
             if(number>=4)line.append(Component.translatable(number<=5?"tooltip.primordial.sage.nether_unlock":"tooltip.primordial.sage.end_unlock")
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
-            if(absolver!=null)line.append(Component.translatable("tooltip.primordial.sage.absolved",absolver.getDescription()).withStyle(ChatFormatting.GREEN));
+            if(!on)line.append(Component.translatable("tooltip.primordial.sage.disabled").withStyle(ChatFormatting.DARK_GRAY));
+            else if(absolver!=null)line.append(Component.translatable("tooltip.primordial.sage.absolved",absolver.getDescription()).withStyle(ChatFormatting.GREEN));
             lines.add(line);
         }
     }

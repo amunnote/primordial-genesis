@@ -255,11 +255,11 @@ public final class StatusScreen extends Screen {
         }
         if(SageHeart.active(player)){
             var gift=new ItemStack(Primordial.SAGE_HEART.get());
-            rows.add(status(t("sage_curse"),0xFFE6B65A,null,null,gift,Integer.MAX_VALUE,0,statusTip(t("sage_curse"),0xFFE6B65A,t("sage_curse.desc"),null,0)));
-            if(SageHeart.netherUnlocked(player))rows.add(status(t("nether_curse"),0xFFE07050,null,null,new ItemStack(net.minecraft.world.item.Items.NETHERRACK),Integer.MAX_VALUE,0,
-                statusTip(t("nether_curse"),0xFFE07050,t("nether_curse.desc"),null,0)));
-            if(SageHeart.endUnlocked(player))rows.add(status(t("end_curse"),0xFFC090F0,null,null,new ItemStack(net.minecraft.world.item.Items.END_STONE),Integer.MAX_VALUE,0,
-                statusTip(t("end_curse"),0xFFC090F0,t("end_curse.desc"),null,0)));
+            rows.add(status(t("sage_curse"),0xFFE6B65A,null,null,gift,Integer.MAX_VALUE,0,statusTip(t("sage_curse"),0xFFE6B65A,local.primordial.sage.SageText.group("screen.primordial.status.sage_curse.desc",1,3),null,0)));
+            if(SageHeart.netherUnlocked(player)&&local.primordial.sage.SageText.anyOn(4,5))rows.add(status(t("nether_curse"),0xFFE07050,null,null,new ItemStack(net.minecraft.world.item.Items.NETHERRACK),Integer.MAX_VALUE,0,
+                statusTip(t("nether_curse"),0xFFE07050,local.primordial.sage.SageText.group("screen.primordial.status.nether_curse.desc",4,5),null,0)));
+            if(SageHeart.endUnlocked(player)&&local.primordial.sage.SageText.anyOn(6,7))rows.add(status(t("end_curse"),0xFFC090F0,null,null,new ItemStack(net.minecraft.world.item.Items.END_STONE),Integer.MAX_VALUE,0,
+                statusTip(t("end_curse"),0xFFC090F0,local.primordial.sage.SageText.group("screen.primordial.status.end_curse.desc",6,7),null,0)));
         }
         if(rows.size()==before)rows.add(stat(t("none"),"",DIM));
         return rows;

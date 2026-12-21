@@ -34,6 +34,7 @@
 			"loop": true,
 			"animation_length": 1,
 			"bones": {
+				"weapon": {"rotation": [0, 0, 37]},
 				"shards2": {"rotation": [0, "query.anim_time * -80", 0]},
 				"eyes": {"rotation": [0, "query.anim_time * 60", 0]},
 				"trinkets": {"rotation": ["10 + math.sin(query.anim_time * 720) * 20", 0, 0]},
@@ -72,6 +73,7 @@
 			"loop": true,
 			"animation_length": 1,
 			"bones": {
+				"weapon": {"rotation": [15, 0, 42]},
 				"root": {"position": [0, -3, 0], "scale": ["0.92 + math.sin(query.anim_time * 720) * 0.08", "0.85 + math.sin(query.anim_time * 720) * 0.12", "0.92 + math.sin(query.anim_time * 720) * 0.08"]},
 				"body": {"rotation": [30, 0, 0]},
 				"head": {"rotation": [20, 0, 0]},
@@ -123,8 +125,9 @@
 				"left_arm": {"rotation": [-40, -30, 0]},
 				"right_forearm": {"rotation": [-60, 0, 0]},
 				"left_forearm": {"rotation": [-60, 0, 0]},
-				"cloak": {"rotation": [40, 0, 0]},
-				"cloak1": {"rotation": [20, 0, 0]},
+				"cloak": {"rotation": [-5, 0, 0]},
+				"cloak1": {"rotation": [6, 0, 0]},
+				"cloak2": {"rotation": [12, 0, 0]},
 				"shards": {"rotation": [0, "query.anim_time * 15", 0], "scale": [0.6, 0.6, 0.6]}
 			}
 		}

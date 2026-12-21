@@ -5,6 +5,10 @@
 			"loop": true,
 			"animation_length": 3,
 			"bones": {
+				"right_arm": {"rotation": [-42, 0, 23]},
+				"right_forearm": {"rotation": [-57, 0, 0]},
+				"left_arm": {"rotation": [-22, 0, -24]},
+				"left_forearm": {"rotation": [-23, 0, 0]},
 				"hips": {"position": [0, "math.sin(query.anim_time * 120) * 0.4", 0]},
 				"head": {"rotation": ["-3 + math.sin(query.anim_time * 60) * 2", "math.sin(query.anim_time * 40) * 6", 0]},
 				"crown": {"rotation": [0, 0, "math.sin(query.anim_time * 60) * 1.5"]},
@@ -18,6 +22,10 @@
 			"loop": true,
 			"animation_length": 1,
 			"bones": {
+				"right_arm": {"rotation": [-46, 0, 21]},
+				"right_forearm": {"rotation": [-50, 0, 0]},
+				"left_arm": {"rotation": [-28, 0, -21]},
+				"left_forearm": {"rotation": [-20, 0, 0]},
 				"hips": {"position": [0, "math.sin(query.anim_time * 720) * 1", 0]},
 				"body": {"rotation": ["4 + math.sin(query.anim_time * 720) * 3", 0, 0]},
 				"head": {"rotation": ["math.sin(query.anim_time * 720 + 90) * 3", 0, 0]},
@@ -68,6 +76,7 @@
 			"loop": true,
 			"animation_length": 4,
 			"bones": {
+				"weapon": {"rotation": [-60, 0, 38]},
 				"hips": {"position": [0, -1, 0]},
 				"body": {"rotation": [28, 0, 0]},
 				"head": {"rotation": [30, 0, 0]},

@@ -72,10 +72,10 @@ public final class SageProgress {
         update(player,Primordial.REDUCTION.get(),REDUCTION_BONUS,"sage_advancement_reduction",equipped?reductionBonus(count):0,AttributeModifier.Operation.ADDITION);
         update(player,Attributes.LUCK,LUCK_BONUS,"sage_advancement_luck",equipped?luckBonus(count):0,AttributeModifier.Operation.MULTIPLY_TOTAL);
     }
-    /** +1% of total Luck per completed advancement, capped at 33% like the damage bonus */
-    public static double luckBonus(int count) {return Math.min(0.33,Math.max(0,count)*0.01);}
-    public static double damageBonus(int count) {return Math.min(0.33,Math.max(0,count)*0.01);}
-    public static double reductionBonus(int count) {return Math.min(0.33,Math.max(0,count)*0.005);}
+    /** by default +1% of total Luck per completed advancement, capped at 33% like the damage bonus (see GiftConfig) */
+    public static double luckBonus(int count) {return Math.min(GiftConfig.get(GiftConfig.LUCK_CAP),Math.max(0,count)*GiftConfig.get(GiftConfig.LUCK_PER_ADVANCEMENT));}
+    public static double damageBonus(int count) {return Math.min(GiftConfig.get(GiftConfig.DAMAGE_CAP),Math.max(0,count)*GiftConfig.get(GiftConfig.DAMAGE_PER_ADVANCEMENT));}
+    public static double reductionBonus(int count) {return Math.min(GiftConfig.get(GiftConfig.REDUCTION_CAP),Math.max(0,count)*GiftConfig.get(GiftConfig.REDUCTION_PER_ADVANCEMENT));}
     private static void update(Player player,Attribute attribute,UUID id,String label,double bonus,AttributeModifier.Operation operation) {
         var instance=player.getAttribute(attribute);if(instance==null)return;
         var existing=instance.getModifier(id);

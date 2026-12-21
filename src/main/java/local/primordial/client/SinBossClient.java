@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import local.primordial.Primordial;
 import local.primordial.boss.EnvyShade;
+import local.primordial.boss.GluttonyLord;
 import local.primordial.boss.SinBoss;
 import local.primordial.boss.SinBosses;
 import local.primordial.boss.SinParticles;
@@ -31,11 +32,13 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import software.bernie.geckolib.cache.GeckoLibCache;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.core.object.Color;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.GeoRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
 
@@ -43,7 +46,7 @@ import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
 public final class SinBossClient {
     private SinBossClient() {}
 
-    /** a lord: its model turns its head, glows where its glow mask is lit, and holds its weapon at "right_item" */
+    /** LordAttachments draws the custom equipment. The right_item socket still accepts ordinary item stacks. */
     public static class LordRenderer<T extends SinBoss> extends GeoEntityRenderer<T> {
         final ResourceLocation stone;
         public LordRenderer(EntityRendererProvider.Context context,String id,float shadow) {
@@ -51,10 +54,11 @@ public final class SinBossClient {
             stone=new ResourceLocation(Primordial.ID,"textures/entity/"+id+"_statue.png");
             shadowRadius=shadow;
             addRenderLayer(new AutoGlowingGeoLayer<>(this));
-            addRenderLayer(new LordAttachments<>(this));
+            if(LordAttachments.hasParts(id))addRenderLayer(new LordAttachments<>(this,id));
             addRenderLayer(new BlockAndItemGeoLayer<>(this,(bone,mob)->bone.getName().equals("right_item")?mob.getMainHandItem():null,(bone,mob)->null) {
                 @Override protected ItemDisplayContext getTransformTypeForStack(GeoBone bone,ItemStack stack,T mob) {return ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;}
                 @Override protected void renderStackForBone(PoseStack pose,GeoBone bone,ItemStack stack,T mob,MultiBufferSource buffers,float partialTick,int light,int overlay) {
+                    if(mob instanceof local.primordial.boss.EnvyLord)pose.mulPose(Axis.YP.rotationDegrees(35));
                     pose.mulPose(Axis.XP.rotationDegrees(-90));
                     super.renderStackForBone(pose,bone,stack,mob,buffers,partialTick,light,overlay);
                 }
@@ -164,6 +168,9 @@ public final class SinBossClient {
     }
     /** a hurled weapon: the item itself, point first along its flight, quivering once it has struck */
     public static class TreasureRenderer extends EntityRenderer<TreasureWeapon> {
+        private static final ResourceLocation LANCE=new ResourceLocation(Primordial.ID,"geo/entity/gluttony_lance.geo.json");
+        private static final ResourceLocation STEEL=new ResourceLocation(Primordial.ID,"textures/entity/gluttony_lance.png");
+        private static final ResourceLocation RUNES=new ResourceLocation(Primordial.ID,"textures/entity/gluttony_lance_glowmask.png");
         private final ItemRenderer items;
         public TreasureRenderer(EntityRendererProvider.Context context) {super(context);items=context.getItemRenderer();}
         @Override public void render(TreasureWeapon weapon,float yaw,float partialTick,PoseStack pose,MultiBufferSource buffers,int light) {
@@ -173,12 +180,30 @@ public final class SinBossClient {
             pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick,weapon.yRotO,weapon.getYRot())-90));
             pose.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(partialTick,weapon.xRotO,weapon.getXRot())));
             if(weapon.stuck())pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin((weapon.tickCount+partialTick)*1.5F)*3));
-            // in the fixed display an item's tip points up and back (-x,+y): turn it onto +x, the flight (checked in game: a sword flying sideways leads with its point)
-            pose.mulPose(Axis.ZP.rotationDegrees(-135));
-            pose.scale(1.4F,1.4F,1.4F);
-            items.renderStatic(stack,ItemDisplayContext.FIXED,0xF000F0,OverlayTexture.NO_OVERLAY,pose,buffers,weapon.level(),weapon.getId());
+            // The same projectile carries ordinary items from Pride's vault, including tridents.
+            if(!(stack.is(net.minecraft.world.item.Items.TRIDENT)&&weapon.getOwner() instanceof GluttonyLord owner&&renderLance(owner,pose,buffers))){
+                // In a fixed item display the tip points up and back (-x,+y). Flight is along +x.
+                pose.mulPose(Axis.ZP.rotationDegrees(-135));
+                pose.scale(1.4F,1.4F,1.4F);
+                items.renderStatic(stack,ItemDisplayContext.FIXED,0xF000F0,OverlayTexture.NO_OVERLAY,pose,buffers,weapon.level(),weapon.getId());
+            }
             pose.popPose();
             super.render(weapon,yaw,partialTick,pose,buffers,light);
+        }
+        private boolean renderLance(GluttonyLord owner,PoseStack pose,MultiBufferSource buffers){
+            var model=GeckoLibCache.getBakedModels().get(LANCE);
+            if(model==null||!(entityRenderDispatcher.getRenderer(owner) instanceof GeoRenderer<?> renderer))return false;
+            var lance=model.getBone("lance").orElse(null);
+            if(lance==null)return false;
+            // Draw the raw spear along -z without the hand's 90-degree rotation. Its tip in baked
+            // coordinates is (8,14,-45). Keep the point at the projectile's impact position.
+            pose.mulPose(Axis.XP.rotationDegrees(65));
+            pose.mulPose(Axis.YP.rotationDegrees(-90));
+            pose.scale(0.65F,0.65F,0.65F);
+            pose.translate(-8/16.0,-14/16.0,45/16.0);
+            renderer.renderCubesOfBone(pose,lance,buffers.getBuffer(RenderType.entityCutoutNoCull(STEEL)),0xF000F0,OverlayTexture.NO_OVERLAY,1,1,1,1);
+            renderer.renderCubesOfBone(pose,lance,buffers.getBuffer(RenderType.eyes(RUNES)),0xF000F0,OverlayTexture.NO_OVERLAY,1,1,1,1);
+            return true;
         }
         @SuppressWarnings("deprecation")
         @Override public ResourceLocation getTextureLocation(TreasureWeapon weapon) {return TextureAtlas.LOCATION_BLOCKS;}

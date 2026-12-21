@@ -21,9 +21,9 @@ public final class SageEvents {
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event) {
         var player=event.getEntity();var data=player.getPersistentData();
         SageHeart.settle(player);
-        if(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)SageProgress.importCompleted(serverPlayer);
+        if(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer){local.primordial.network.MenuDropNetwork.syncGift(serverPlayer);SageProgress.importCompleted(serverPlayer);}
         CompoundTag persisted=data.getCompound(Player.PERSISTED_NBT_TAG);
-        if(!persisted.getBoolean(SageHeart.GIVEN)){
+        if(!persisted.getBoolean(SageHeart.GIVEN)&&GiftConfig.get(GiftConfig.SAGE_GIVE_ON_FIRST_JOIN)){
             var stack=Primordial.SAGE_HEART.get().getDefaultInstance();
             if(player.getInventory().add(stack)){
                 persisted.putBoolean(SageHeart.GIVEN,true);data.put(Player.PERSISTED_NBT_TAG,persisted);
@@ -56,13 +56,13 @@ public final class SageEvents {
     }
     @SubscribeEvent(priority=EventPriority.LOWEST) public static void hurt(LivingHurtEvent event) {
         if(event.getSource().getEntity() instanceof Player player&&SageHeart.active(player)
-            &&SageHeart.endUnlocked(player)&&!Protection.active(player)&&!SinAbsolutions.wears(player,local.primordial.affix.BossAffix.WRATH)) {
-            // what share of its harm the weapon keeps: all for a true alchemical treasure, 75% for a pseudo one, half for anything else
+            &&SageHeart.endUnlocked(player)&&GiftConfig.get(GiftConfig.END_WEAPONS)&&!Protection.active(player)&&!SinAbsolutions.wears(player,local.primordial.affix.BossAffix.WRATH)) {
+            // what share of its harm the weapon keeps: by default all for a true alchemical treasure, 75% for a pseudo one, half for anything else
             float share;
             if(event.getSource().getDirectEntity() instanceof Projectile projectile&&projectile.getPersistentData().contains(PROJECTILE_SHARE))
                 share=projectile.getPersistentData().getFloat(PROJECTILE_SHARE);
             else if(event.getSource().getDirectEntity() instanceof Projectile projectile&&projectile.getPersistentData().contains(PROJECTILE_WEAPON))
-                share=projectile.getPersistentData().getBoolean(PROJECTILE_WEAPON)?1F:SageHeart.ORDINARY_SHARE;   // fired before the shares
+                share=projectile.getPersistentData().getBoolean(PROJECTILE_WEAPON)?SageHeart.treasureShare():SageHeart.ordinaryShare();   // fired before the shares
             else share=SageHeart.weaponShare(player.getMainHandItem());
             if(share<1)event.setAmount(event.getAmount()*share);
         }

@@ -36,25 +36,27 @@ public final class AlchemistGiftItem extends Item implements ICurioItem {
     @Override public boolean canEquipFromUse(SlotContext context,ItemStack stack) {return false;}
     @Override public Multimap<Attribute,AttributeModifier> getAttributeModifiers(SlotContext context,UUID uuid,ItemStack stack) {
         Multimap<Attribute,AttributeModifier> result=HashMultimap.create();
-        if(!context.cosmetic())result.put(Primordial.DAMAGE.get(),
-            new AttributeModifier(uuid,"primordial.alchemist_gift_damage",0.05,AttributeModifier.Operation.MULTIPLY_TOTAL));
+        double damage=local.primordial.sage.GiftConfig.get(local.primordial.sage.GiftConfig.ALCHEMIST_DAMAGE);
+        if(!context.cosmetic()&&damage>0)result.put(Primordial.DAMAGE.get(),
+            new AttributeModifier(uuid,"primordial.alchemist_gift_damage",damage,AttributeModifier.Operation.MULTIPLY_TOTAL));
         return result;
     }
-    /** below this level the wearer slowly gains experience: one point every 2 s (level 0 to 10 in about 5 minutes) */
-    public static final int TUTOR_LEVEL=10,TUTOR_INTERVAL=40;
+    /** below this level the wearer slowly gains experience: by default one point every 2 s (level 0 to 10 in about 5 minutes) */
+    public static int tutorLevel() {return local.primordial.sage.GiftConfig.get(local.primordial.sage.GiftConfig.TUTOR_BELOW_LEVEL);}
+    public static int tutorInterval() {return 20*local.primordial.sage.GiftConfig.get(local.primordial.sage.GiftConfig.TUTOR_INTERVAL_SECONDS);}
     private static final String TUTORED_AT="primordial:alchemist_gift_xp_at";
-    /** the health it mends each second (a half heart) */
-    public static final float MEND=1;
+    /** the health it mends each second (by default a half heart) */
+    public static float mend() {return (float)local.primordial.sage.GiftConfig.get(local.primordial.sage.GiftConfig.MEND_PER_SECOND);}
     private static final String MENDED_AT="primordial:alchemist_gift_mended_at";
     @Override public void curioTick(SlotContext context,ItemStack stack) {
         if(context.cosmetic()||!(context.entity() instanceof Player player)||player.level().isClientSide||player.isSpectator())return;
         if(player instanceof ServerPlayer server&&player.tickCount%20==0)local.primordial.guide.GuideEvents.updateGift(server,stack);
         // a point of health back each second, however many gifts are worn
-        if(player.tickCount%20==0&&player.isAlive()&&player.getHealth()<player.getMaxHealth()){
+        if(player.tickCount%20==0&&mend()>0&&player.isAlive()&&player.getHealth()<player.getMaxHealth()){
             long second=player.level().getGameTime();var data=player.getPersistentData();
-            if(data.getLong(MENDED_AT)!=second){data.putLong(MENDED_AT,second);player.heal(MEND);}
+            if(data.getLong(MENDED_AT)!=second){data.putLong(MENDED_AT,second);player.heal(mend());}
         }
-        if(player.experienceLevel>=TUTOR_LEVEL||player.tickCount%TUTOR_INTERVAL!=0)return;
+        if(player.experienceLevel>=tutorLevel()||player.tickCount%tutorInterval()!=0)return;
         // several gifts worn at once still teach at one pace
         long now=player.level().getGameTime();var data=player.getPersistentData();
         if(data.getLong(TUTORED_AT)==now)return;
@@ -74,8 +76,8 @@ public final class AlchemistGiftItem extends Item implements ICurioItem {
         tooltip.add(Component.translatable("guide.primordial.open").withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.translatable("tooltip.primordial.alchemist_gift.intro").withStyle(ChatFormatting.GRAY,ChatFormatting.ITALIC));
         tooltip.add(Component.translatable("tooltip.primordial.alchemist_gift.slot").withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable("tooltip.primordial.alchemist_gift.tutor",TUTOR_LEVEL,TUTOR_INTERVAL/20).withStyle(ChatFormatting.GREEN));
-        tooltip.add(Component.translatable("tooltip.primordial.alchemist_gift.mend").withStyle(ChatFormatting.RED));
+        if(tutorLevel()>0)tooltip.add(Component.translatable("tooltip.primordial.alchemist_gift.tutor",tutorLevel(),tutorInterval()/20).withStyle(ChatFormatting.GREEN));
+        if(mend()>0)tooltip.add(Component.translatable("tooltip.primordial.alchemist_gift.mend",local.primordial.sage.SageText.number(mend())).withStyle(ChatFormatting.RED));
         tooltip.add(Component.translatable("tooltip.primordial.alchemist_gift.read").withStyle(ChatFormatting.AQUA));
         if(stack.hasTag()&&stack.getTag().contains("GuideNext")){var next=Component.Serializer.fromJson(stack.getTag().getString("GuideNext"));if(next!=null)tooltip.add(next);}
     }

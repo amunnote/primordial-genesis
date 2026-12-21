@@ -23,18 +23,24 @@ public final class SageHeart {
     public static final TagKey<Item> ALCHEMICAL_WEAPONS=TagKey.create(Registries.ITEM,new ResourceLocation(Primordial.ID,"alchemical_weapons"));
     /** an alchemical treasure (炼金宝具): tagged as one, or a weapon with affixes forged in (伪-炼金宝具) */
     public static boolean alchemicalTreasure(net.minecraft.world.item.ItemStack stack) {return stack.is(ALCHEMICAL_WEAPONS)||local.primordial.affix.Imbuing.pseudoTreasure(stack);}
-    /** under the End's curse, the share of its harm a weapon keeps: a true alchemical treasure all, a pseudo one 75%, anything else half */
-    public static final float TREASURE_SHARE=1F,PSEUDO_SHARE=0.75F,ORDINARY_SHARE=0.5F;
+    /** under the End's curse, the share of its harm a weapon keeps: by default a true alchemical treasure all, a pseudo one 75%, anything else half */
+    public static float treasureShare() {return (float)GiftConfig.get(GiftConfig.TREASURE_SHARE);}
+    public static float pseudoShare() {return (float)GiftConfig.get(GiftConfig.PSEUDO_WEAPON_SHARE);}
+    public static float ordinaryShare() {return (float)GiftConfig.get(GiftConfig.ORDINARY_WEAPON_SHARE);}
     public static float weaponShare(net.minecraft.world.item.ItemStack stack) {
-        if(stack.is(ALCHEMICAL_WEAPONS))return TREASURE_SHARE;
-        return local.primordial.affix.Imbuing.pseudoWeapon(stack)?PSEUDO_SHARE:ORDINARY_SHARE;
+        if(stack.is(ALCHEMICAL_WEAPONS))return treasureShare();
+        return local.primordial.affix.Imbuing.pseudoWeapon(stack)?pseudoShare():ordinaryShare();
     }
-    /** under the Nether's curse, the share of its armor a piece keeps: pseudo alchemical armor half, anything else none */
-    public static final double PSEUDO_ARMOR_SHARE=0.5;
+    /** under the Nether's curse, the share of its armor a piece keeps: pseudo alchemical armor half by default, anything else none */
+    public static double pseudoArmorShare() {return GiftConfig.get(GiftConfig.PSEUDO_ARMOR_SHARE);}
     private static final UUID HEALTH_CAP=UUID.fromString("7b82d337-6b84-477a-9136-095aae17c101");
     private static final UUID ARMOR_CURSE=UUID.fromString("7b82d337-6b84-477a-9136-095aae17c102");
     private static final UUID TOUGHNESS_CURSE=UUID.fromString("7b82d337-6b84-477a-9136-095aae17c103");
     private SageHeart() {}
+    /** the first curse (on by default): hunger held full and natural healing stopped */
+    public static boolean noHunger() {return GiftConfig.get(GiftConfig.NO_HUNGER);}
+    /** whether the wearer is under the first curse now */
+    public static boolean hungerLocked(Player player) {return noHunger()&&active(player);}
     public static boolean active(Entity entity) {
         if(!(entity instanceof Player player)||!Primordial.SAGE_HEART.isPresent())return false;
         return CuriosApi.getCuriosInventory(player).map(inv->inv.isEquipped(Primordial.SAGE_HEART.get())).orElse(false);
@@ -96,7 +102,7 @@ public final class SageHeart {
     }
     public static boolean enemyOf(Mob mob, Entity other) {
         return attackCapable(mob)&&other instanceof Player player
-            &&((active(player)&&endUnlocked(player)&&!Protection.active(player)&&!SinAbsolutions.wears(player,local.primordial.affix.BossAffix.SLOTH))
+            &&((active(player)&&endUnlocked(player)&&GiftConfig.get(GiftConfig.END_HOSTILITY)&&!Protection.active(player)&&!SinAbsolutions.wears(player,local.primordial.affix.BossAffix.SLOTH))
                 ||local.primordial.affix.AffixStatuses.malice(player)>0)
             &&player.isAlive()&&!player.isCreative()&&!player.isSpectator();
     }
@@ -125,7 +131,7 @@ public final class SageHeart {
     }
     private static void resizeEffect(MobEffectInstance effect,boolean beneficial) {
         var access=(local.primordial.mixin.SageEffectAccess)(Object)effect;
-        if(!effect.isInfiniteDuration())access.sageDuration(beneficial?Math.max(1,effect.getDuration()/2):(int)Math.min(Integer.MAX_VALUE,(long)effect.getDuration()*2));
+        if(!effect.isInfiniteDuration())access.sageDuration((int)Math.max(1,Math.min(Integer.MAX_VALUE,effect.getDuration()*(beneficial?GiftConfig.get(GiftConfig.BENEFICIAL_DURATION):GiftConfig.get(GiftConfig.HARMFUL_DURATION)))));
         if(access.sageHidden()!=null)resizeEffect(access.sageHidden(),beneficial);
     }
     /** after joining, respawning or changing dimension, how long the level and health curses wait for the wearer's
@@ -148,18 +154,21 @@ public final class SageHeart {
     /** the level and health curses only judge by a luck that is all there */
     static boolean judging(Player player) {return !settling(player)&&luckSettled(player);}
     public static void capExperience(Player player) {
-        if(!active(player)||Protection.active(player)||!judging(player))return;
-        double luck=player.getAttributeValue(Attributes.LUCK);
-        int limit=(int)Math.max(0,Math.min(Integer.MAX_VALUE,luck));
+        if(!active(player)||Protection.active(player)||!GiftConfig.get(GiftConfig.LEVEL_CAP)||!judging(player))return;
+        int limit=levelLimit(player);
         // At the highest legal integer level discard excess progress, rather than banking forbidden levels.
         if(player.experienceLevel>=limit){player.experienceLevel=limit;player.experienceProgress=0;
             player.totalExperience=Math.min(player.totalExperience,experienceAt(limit));}
     }
     public static int allowedExperience(Player player,int amount) {
-        if(amount<=0||!active(player)||Protection.active(player))return amount;
-        int limit=(int)Math.max(0,Math.min(Integer.MAX_VALUE,player.getAttributeValue(Attributes.LUCK)));
+        if(amount<=0||!active(player)||Protection.active(player)||!GiftConfig.get(GiftConfig.LEVEL_CAP))return amount;
+        int limit=levelLimit(player);
         long current=(long)experienceAt(player.experienceLevel)+Math.round(player.experienceProgress*player.getXpNeededForNextLevel());
         return (int)Math.min(amount,Math.max(0,(long)experienceAt(limit)-current));
+    }
+    /** the third curse's level limit: the luck, times levelsPerLuck (1 by default) */
+    public static int levelLimit(Player player) {
+        return (int)Math.max(0,Math.min(Integer.MAX_VALUE,player.getAttributeValue(Attributes.LUCK)*GiftConfig.get(GiftConfig.LEVELS_PER_LUCK)));
     }
     public static int experienceAt(int level) {
         double value=level<=16?(double)level*level+6D*level:level<=31?2.5D*level*level-40.5D*level+360:4.5D*level*level-162.5D*level+2220;
@@ -171,19 +180,19 @@ public final class SageHeart {
         boolean active=active(player);
         var health=player.getAttribute(Attributes.MAX_HEALTH);
         health.removeModifier(HEALTH_CAP);
-        boolean curseArmor=active&&netherUnlocked(player)&&!Protection.active(player)&&!SinAbsolutions.wears(player,local.primordial.affix.BossAffix.ENVY);
+        boolean curseArmor=active&&netherUnlocked(player)&&GiftConfig.get(GiftConfig.NETHER_ARMOR)&&!Protection.active(player)&&!SinAbsolutions.wears(player,local.primordial.affix.BossAffix.ENVY);
         adjustEquipmentArmor(player,Attributes.ARMOR,ARMOR_CURSE,curseArmor);
         adjustEquipmentArmor(player,Attributes.ARMOR_TOUGHNESS,TOUGHNESS_CURSE,curseArmor);
         if(!active||!judging(player))return;
         // third curse: the level cannot pass the luck, and max health cannot pass the level (at least 1)
         capExperience(player);
-        if(!Protection.active(player)&&!SinAbsolutions.wears(player,local.primordial.affix.BossAffix.PRIDE)){
+        if(!Protection.active(player)&&GiftConfig.get(GiftConfig.HEALTH_CAP)&&!SinAbsolutions.wears(player,local.primordial.affix.BossAffix.PRIDE)){
             double max=health.getValue();
-            double cap=Math.max(1,player.experienceLevel);
+            double cap=Math.max(1,player.experienceLevel*GiftConfig.get(GiftConfig.HEALTH_PER_LEVEL));
             if(max>cap)health.addTransientModifier(new AttributeModifier(HEALTH_CAP,"sage_health_cap",cap/max-1,AttributeModifier.Operation.MULTIPLY_TOTAL));
         }
         if(player.getHealth()>player.getMaxHealth())player.setHealth(player.getMaxHealth());
-        player.getFoodData().setFoodLevel(20);player.getFoodData().setSaturation(0);player.getFoodData().setExhaustion(0);
+        if(noHunger()){player.getFoodData().setFoodLevel(20);player.getFoodData().setSaturation(0);player.getFoodData().setExhaustion(0);}
     }
     private static void adjustEquipmentArmor(Player player,Attribute attribute,UUID curse,boolean active) {
         var instance=player.getAttribute(attribute);if(instance==null)return;
@@ -196,12 +205,13 @@ public final class SageHeart {
         }});
         double raw=instance.getValue(),base=instance.getBaseValue();
         for(var modifier:instance.getModifiers(AttributeModifier.Operation.ADDITION))if(!equipment.contains(modifier.getId()))base+=modifier.getAmount();
-        // pseudo alchemical armor keeps half of what it gives
+        // pseudo alchemical armor keeps a share of what it gives (half by default)
+        double share=pseudoArmorShare();
         for(var slot:new EquipmentSlot[]{EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET}){
             var stack=player.getItemBySlot(slot);
             if(!local.primordial.affix.Imbuing.isArmor(stack)||!local.primordial.affix.Imbuing.pseudoTreasure(stack))continue;
             for(var modifier:stack.getAttributeModifiers(slot).get(attribute))
-                if(modifier.getOperation()==AttributeModifier.Operation.ADDITION&&instance.getModifier(modifier.getId())!=null)base+=modifier.getAmount()*PSEUDO_ARMOR_SHARE;
+                if(modifier.getOperation()==AttributeModifier.Operation.ADDITION&&instance.getModifier(modifier.getId())!=null)base+=modifier.getAmount()*share;
         }
         double desired=base;
         for(var modifier:instance.getModifiers(AttributeModifier.Operation.MULTIPLY_BASE))if(!equipment.contains(modifier.getId()))desired+=base*modifier.getAmount();
