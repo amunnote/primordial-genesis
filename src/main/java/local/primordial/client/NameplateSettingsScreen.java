@@ -16,7 +16,7 @@ import net.minecraft.util.Mth;
 
 /**
  * The mod's settings in game (Mods, Primordial Genesis, Config; reachable from the pause menu): how affixed mobs'
- * name tags are drawn (left), and damage feedback, boss bars and battle music (right). These are this player's own
+ * name tags are drawn and the sea of clouds (left), and damage feedback, boss bars and battle music (right). These are this player's own
  * (primordial-client.toml) and change nothing on the server or for anyone else. A sample name tag shows the choice
  * as it will look.
  */
@@ -25,7 +25,7 @@ public final class NameplateSettingsScreen extends Screen {
     private final Screen parent;
     private Nameplate mode;
     private int maxAffixes,maxWidth,musicVolume;
-    private boolean particles,sounds,bossBars;
+    private boolean particles,sounds,bossBars,cloudSea;
 
     public NameplateSettingsScreen(Screen parent) {
         super(Component.translatable("screen.primordial.settings"));
@@ -33,7 +33,7 @@ public final class NameplateSettingsScreen extends Screen {
         mode=get(()->AffixClientConfig.NAMEPLATE.get(),Nameplate.FULL);
         maxAffixes=get(()->AffixClientConfig.MAX_AFFIXES.get(),3);
         maxWidth=Mth.clamp(get(()->AffixClientConfig.MAX_WIDTH.get(),160),MIN_WIDTH,MAX_WIDTH);
-        particles=AffixClientConfig.damageParticles();sounds=AffixClientConfig.damageSounds();bossBars=AffixClientConfig.bossBars();
+        particles=AffixClientConfig.damageParticles();sounds=AffixClientConfig.damageSounds();bossBars=AffixClientConfig.bossBars();cloudSea=AffixClientConfig.cloudSea();
         musicVolume=Math.round(AffixClientConfig.bossMusicVolume()*100);
     }
     /** puts this screen behind the Config button of the mod's entry in the Mods list (client only) */
@@ -59,6 +59,7 @@ public final class NameplateSettingsScreen extends Screen {
         addRenderableWidget(new Slider(left,y+48,"options.primordial.nameplate.max_width",MIN_WIDTH,MAX_WIDTH,maxWidth){
             @Override void set(int value){maxWidth=value;}
         });
+        addRenderableWidget(toggle(left,y+72,"options.primordial.cloud_sea",cloudSea,value->cloudSea=value));
         addRenderableWidget(toggle(right,y,"options.primordial.damage_particles",particles,value->particles=value));
         addRenderableWidget(toggle(right,y+24,"options.primordial.damage_sounds",sounds,value->sounds=value));
         addRenderableWidget(toggle(right,y+48,"options.primordial.boss_bars",bossBars,value->bossBars=value));
@@ -107,6 +108,7 @@ public final class NameplateSettingsScreen extends Screen {
             AffixClientConfig.DAMAGE_PARTICLES.set(particles);
             AffixClientConfig.DAMAGE_SOUNDS.set(sounds);
             AffixClientConfig.BOSS_BARS.set(bossBars);
+            AffixClientConfig.CLOUD_SEA.set(cloudSea);
             AffixClientConfig.BOSS_MUSIC_VOLUME.set(musicVolume);
             AffixClientConfig.SPEC.save();
             ClientPrefs.send();

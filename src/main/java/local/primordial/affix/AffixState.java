@@ -14,8 +14,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 
 public final class AffixState {
     public static final String KEY="primordial:affixes";
-    /** attack, health and armor bonus per ordinary affix, as a share of the base value */
-    public static final double PER_AFFIX=0.1;
     private static final UUID ORDINARY=UUID.fromString("a88e0690-f1ea-465b-80a5-cfa0d9f0ad01");
     private static final UUID BOSS=UUID.fromString("a88e0690-f1ea-465b-80a5-cfa0d9f0ad02");
     private static final UUID RAGE=UUID.fromString("a88e0690-f1ea-465b-80a5-cfa0d9f0ad03");
@@ -112,12 +110,12 @@ public final class AffixState {
     }
     public void combat() {tag.putLong("lastCombat",mob.level().getGameTime());}
     public void applyAttributes() {
-        // each affix: +3 attack, +5 health, +2 armor, and on top +10% of the mob's attack, health and armor
+        // each affix, by default: +3 attack, +5 health, +2 armor, and on top +10% of the mob's attack, health and armor
         // (the percentages add up: 4 affixes = +40%)
-        int count=primordial()?0:affixes.size();double bonus=count*PER_AFFIX;
-        modify(Attributes.ATTACK_DAMAGE,ORDINARY,count*3,AttributeModifier.Operation.ADDITION);
-        modify(Attributes.MAX_HEALTH,ORDINARY,count*5,AttributeModifier.Operation.ADDITION);
-        modify(Attributes.ARMOR,ORDINARY,count*2,AttributeModifier.Operation.ADDITION);
+        int count=primordial()?0:affixes.size();double bonus=count*StrengthConfig.get(StrengthConfig.PERCENT_PER_AFFIX);
+        modify(Attributes.ATTACK_DAMAGE,ORDINARY,count*StrengthConfig.get(StrengthConfig.ATTACK_PER_AFFIX),AttributeModifier.Operation.ADDITION);
+        modify(Attributes.MAX_HEALTH,ORDINARY,count*StrengthConfig.get(StrengthConfig.HEALTH_PER_AFFIX),AttributeModifier.Operation.ADDITION);
+        modify(Attributes.ARMOR,ORDINARY,count*StrengthConfig.get(StrengthConfig.ARMOR_PER_AFFIX),AttributeModifier.Operation.ADDITION);
         modify(Attributes.ATTACK_DAMAGE,ORDINARY_PERCENT,bonus,AttributeModifier.Operation.MULTIPLY_BASE);
         modify(Attributes.MAX_HEALTH,ORDINARY_PERCENT,bonus,AttributeModifier.Operation.MULTIPLY_BASE);
         modify(Attributes.ARMOR,ORDINARY_PERCENT,bonus,AttributeModifier.Operation.MULTIPLY_BASE);

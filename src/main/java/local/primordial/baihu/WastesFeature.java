@@ -11,11 +11,10 @@ public final class WastesFeature extends Feature<NoneFeatureConfiguration> {
     private final Kind kind;
     WastesFeature(Kind k){super(NoneFeatureConfiguration.CODEC);kind=k;}
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> c){
-        if(local.primordial.qinglong.GuardianAnchors.nearSeat(c.origin(),64))return false;
+        if(local.primordial.qinglong.GuardianAnchors.nearSeat(c.origin(),64)||local.primordial.land.LandGrounds.taken(c.origin()))return false;
         var l=c.level();var p=c.origin();var random=c.random();
-        if(p.getY()<70||p.getY()+24>=l.getMaxBuildHeight()||!l.getBlockState(p.below()).isSolidRender(l,p.below()))return false;
+        if(p.getY()<64||p.getY()+24>=l.getMaxBuildHeight()||!l.getBlockState(p.below()).isSolidRender(l,p.below()))return false;
         if(kind==Kind.BLADES){
-            if(p.getY()<95)return false;
             double rotation=random.nextDouble()*Math.PI*2;
             for(int i=0;i<3;i++){
                 int h=19-i*4;double a=rotation+i*Math.PI*2/3;
@@ -24,7 +23,7 @@ public final class WastesFeature extends Feature<NoneFeatureConfiguration> {
                     double radius=3+y*0.3;int width=y<h/2?1:0;
                     for(int w=-width;w<=width;w++){
                         var q=p.offset((int)Math.round(radius*Math.cos(a)-w*Math.sin(a)),y,(int)Math.round(radius*Math.sin(a)+w*Math.cos(a)));
-                        if(l.getBlockState(q).canBeReplaced())l.setBlock(q,(y==h-1?Blocks.IRON_BLOCK:BaihuContent.BLADESTONE.get()).defaultBlockState(),2);
+                        if(l.getBlockState(q).canBeReplaced())l.setBlock(q,(y==h-1?BaihuContent.OLD_BLADE_IRON:BaihuContent.BLADESTONE).get().defaultBlockState(),2);
                     }
                 }
             }return true;

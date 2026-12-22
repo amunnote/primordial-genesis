@@ -100,4 +100,22 @@ public final class SageCurseGameTests {
         helper.assertTrue(SageHeart.endUnlocked(player),"End curse unlock is stored permanently");
         helper.succeed();
     }
+
+    /** the curses run every tick: with nothing changed they must not touch the attributes (each touch is a packet to everyone near) */
+    @GameTest(template="empty") public static void settledCursesAreQuiet(GameTestHelper helper) {
+        var player=helper.makeMockPlayer();equip(player);TestSlots.tick(player);
+        var saved=player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        saved.putBoolean("primordial:sage_nether_unlocked",true);player.getPersistentData().put(Player.PERSISTED_NBT_TAG,saved);
+        player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE));
+        player.getAttributes().addTransientAttributeModifiers(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.CHEST));
+        player.experienceLevel=5;SageHeart.maintain(player);SageHeart.maintain(player);
+        helper.assertTrue(player.getMaxHealth()==5&&player.getArmorValue()==0,"both curses hold: "+player.getMaxHealth()+" health, "+player.getArmorValue()+" armor");
+        var dirty=player.getAttributes().getDirtyAttributes();dirty.clear();
+        for(int i=0;i<20;i++)SageHeart.maintain(player);
+        helper.assertTrue(dirty.isEmpty(),"nothing changed, nothing sent: "+dirty.size());
+        player.experienceLevel=7;SageHeart.maintain(player);
+        helper.assertTrue(player.getMaxHealth()==7&&!dirty.isEmpty(),"a level gained shows at once: "+player.getMaxHealth());
+        player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST,net.minecraft.world.item.ItemStack.EMPTY);
+        helper.succeed();
+    }
 }

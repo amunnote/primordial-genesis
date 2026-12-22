@@ -64,6 +64,9 @@ public final class GuardianAnchors {
     private GuardianAnchors() {}
 
     public static ChunkPos seat(Seat seat) {return seats.get(seat);}
+    public static long seed() {return seed;}
+    /** how the edge of a seat's own land wavers */
+    public static double seatPhase(Seat seat) {return seat.salt*1.7+(seed&1023)*0.01;}
     public static boolean overworld(ChunkGenerator generator) {return generator!=null&&generator==overworldGenerator;}
     /** whether these are the overworld's noise settings, whose surface rules take the four lands' ground first */
     public static boolean overworldSettings(net.minecraft.world.level.levelgen.NoiseGeneratorSettings settings) {return settings!=null&&settings==overworldSettings;}
@@ -87,7 +90,7 @@ public final class GuardianAnchors {
             var chunk=entry.getValue();
             double dx=x-chunk.getMiddleBlockX(),dz=z-chunk.getMiddleBlockZ(),far=dx*dx+dz*dz;
             if(far>RADIUS*RADIUS*1.6)continue;
-            if(far<edge(dx,dz,entry.getKey().salt*1.7+(seed&1023)*0.01,RADIUS))return biomes.get(entry.getKey());
+            if(far<edge(dx,dz,seatPhase(entry.getKey()),RADIUS))return biomes.get(entry.getKey());
         }
         // the wide lands: a territory takes its own kind of ground and leaves the rest (rivers, coasts, the other kind)
         var land=territory(Math.floorDiv(x,CELL),Math.floorDiv(z,CELL),sampler);
@@ -100,20 +103,17 @@ public final class GuardianAnchors {
         return fits?biomes.get(land.seat):null;
     }
     /** the squared radius of a wavering edge in this direction */
-    private static double edge(double dx,double dz,double phase,double radius) {
-        double a=Math.atan2(dz,dx),r=radius*(1+0.14*Math.sin(3*a+phase)+0.08*Math.sin(7*a+phase*2)+0.035*Math.sin(17*a+phase*3)+0.02*Math.sin(31*a+phase*5));
-        return r*r;
-    }
+    static double edge(double dx,double dz,double phase,double radius) {return local.primordial.land.LandShape.edge(dx,dz,phase,radius);}
 
     // ------------------------------------------------------------------ the wide lands
     /** one cell in this many blocks a side may hold a territory; it lies wholly inside its cell */
     public static final int CELL=2560;
     // the share of cells that hold one, and how far one reaches (before its edge wavers): WorldConfig
-    record Territory(Seat seat,int x,int z,int radius,double phase) {}
+    public record Territory(Seat seat,int x,int z,int radius,double phase) {}
     private static final Territory NONE=new Territory(null,0,0,0,0);
     private static final java.util.concurrent.ConcurrentHashMap<Long,Territory> TERRITORIES=new java.util.concurrent.ConcurrentHashMap<>();
     /** the territory in this cell, or null; its kind is the climate at its heart */
-    static Territory territory(int cellX,int cellZ,Climate.Sampler sampler) {
+    public static Territory territory(int cellX,int cellZ,Climate.Sampler sampler) {
         var land=TERRITORIES.computeIfAbsent(ChunkPos.asLong(cellX,cellZ),key->{
             var random=RandomSource.create(seed^cellX*341873128712L^cellZ*132897987541L^0x5EA7L);
             if(random.nextDouble()>=WorldConfig.get(WorldConfig.TERRITORY_CHANCE))return NONE;
@@ -137,6 +137,7 @@ public final class GuardianAnchors {
         var registry=event.getServer().registryAccess().registryOrThrow(Registries.BIOME);
         var holders=new EnumMap<Seat,Holder<Biome>>(Seat.class);
         for(var s:Seat.values())registry.getHolder(s.biome).ifPresent(h->holders.put(s,h));
+        local.primordial.land.LandGrounds.clear();
         biomes=holders;TERRITORIES.clear();seats=Map.of();overworldBiomes=null;overworldGenerator=null;overworldSettings=null;overworldOuter=null;
     }
     /** an overworld-like multi-noise source can make the four lands too (they are laid over it, see forced) */
@@ -177,20 +178,22 @@ public final class GuardianAnchors {
         seed=server.getWorldData().worldGenOptions().seed();
         var file=server.getWorldPath(LevelResource.ROOT).resolve("data").resolve(FILE);
         var found=new EnumMap<Seat,ChunkPos>(Seat.class);
+        var kept=new CompoundTag();var regions=server.getWorldPath(LevelResource.ROOT).resolve("region");
         try{
-            if(Files.exists(file)){var tag=NbtIo.readCompressed(file.toFile());for(var s:Seat.values())if(tag.contains(s.name()))found.put(s,new ChunkPos(tag.getLong(s.name())));}
+            if(Files.exists(file)){var tag=NbtIo.readCompressed(file.toFile());kept=tag;for(var s:Seat.values())if(tag.contains(s.name()))found.put(s,new ChunkPos(tag.getLong(s.name())));}
         }catch(Exception e){LOGGER.warn("Could not read the guardian seats, choosing them again",e);found.clear();}
+        boolean fresh=local.primordial.land.LandGrounds.remember(kept,regions);
         if(found.size()<Seat.values().length){
+            fresh=true;
             var type=stem.type().value();
             var heights=LevelHeightAccessor.create(type.minY(),type.height());
             var state=RandomState.create(generator.generatorSettings().value(),access.lookupOrThrow(Registries.NOISE),seed);
-            var regions=server.getWorldPath(LevelResource.ROOT).resolve("region");
             for(var s:Seat.values())if(!found.containsKey(s))found.put(s,choose(s,generator,inner,state,heights,regions,holders.get(s)));
-            try{
-                var tag=new CompoundTag();found.forEach((s,c)->tag.putLong(s.name(),c.toLong()));
-                Files.createDirectories(file.getParent());NbtIo.writeCompressed(tag,file.toFile());
-            }catch(Exception e){LOGGER.warn("Could not save the guardian seats",e);}
         }
+        if(fresh)try{
+            var tag=kept;found.forEach((s,c)->tag.putLong(s.name(),c.toLong()));
+            Files.createDirectories(file.getParent());NbtIo.writeCompressed(tag,file.toFile());
+        }catch(Exception e){LOGGER.warn("Could not save the guardian seats",e);}
         biomes=holders;seats=Map.copyOf(found);overworldBiomes=inner;overworldGenerator=generator;overworldOuter=generator.getBiomeSource();
         found.forEach((s,c)->LOGGER.info("Guardian seat {} at {} {}",s,c.getMiddleBlockX(),c.getMiddleBlockZ()));
     }

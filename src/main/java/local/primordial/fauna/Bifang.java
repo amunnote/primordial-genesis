@@ -48,6 +48,8 @@ public class Bifang extends Monster implements GeoEntity {
         if(reason==MobSpawnType.NATURAL&&random.nextDouble()>=local.primordial.qinglong.WorldConfig.bifangSpawnChance())return false;
         return level.getEntitiesOfClass(Bifang.class,new AABB(pos).inflate(64)).isEmpty();
     }
+    /** it comes by day as by night: the game would refuse a monster any lit place */
+    @Override public float getWalkTargetValue(BlockPos pos,net.minecraft.world.level.LevelReader level) {return 0;}
     @Override protected void defineSynchedData() {super.defineSynchedData();entityData.define(BREATH,0);}
     public boolean breathing() {return entityData.get(BREATH)>0;}
 

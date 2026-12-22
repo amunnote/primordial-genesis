@@ -55,6 +55,19 @@ public final class ProtectionRepairGameTests {
         helper.succeed();
     }
 
+    /** it once pulled the wearer back whenever it was off the ground: no jumping, falling, swimming or riding without flight */
+    @GameTest(template="empty") public static void wearerMayLeaveTheGround(GameTestHelper helper) {
+        var wearer=helper.makeMockSurvivalPlayer();TestSlots.wearAscensionCharm(wearer);
+        wearer.getAbilities().flying=false;wearer.setOnGround(true);ProtectionRepair.repair(wearer);
+        var ground=wearer.position();
+        wearer.setPos(ground.x+1,ground.y+1.2,ground.z);wearer.setOnGround(false);wearer.setDeltaMovement(0,0.3,0);
+        ProtectionRepair.repair(wearer);
+        helper.assertTrue(Math.abs(wearer.getY()-ground.y-1.2)<0.001&&wearer.getDeltaMovement().y>0.2,"in mid-jump it is left alone, at "+wearer.position());
+        wearer.setPos(ground.x+1,helper.getLevel().getMinBuildHeight()-200,ground.z);ProtectionRepair.repair(wearer);
+        helper.assertTrue(wearer.position().distanceTo(ground)<0.01,"from under the world it still comes back, at "+wearer.position());
+        helper.succeed();
+    }
+
     @GameTest(template="empty") public static void bossesKnownByTheirBars(GameTestHelper helper) {
         var level=helper.getLevel();
         helper.assertTrue(local.primordial.affix.AffixEvents.isBoss(new net.minecraft.world.entity.boss.wither.WitherBoss(net.minecraft.world.entity.EntityType.WITHER,level)),"the Wither, by its tag");

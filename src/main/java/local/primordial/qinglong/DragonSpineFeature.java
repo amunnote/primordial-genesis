@@ -12,6 +12,7 @@ public final class DragonSpineFeature extends Feature<NoneFeatureConfiguration> 
     public DragonSpineFeature(){super(NoneFeatureConfiguration.CODEC);}
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> c){
         var l=c.level();int chunkX=c.origin().getX()>>4,chunkZ=c.origin().getZ()>>4;
+        if(local.primordial.land.LandGrounds.reaching(chunkX,chunkZ)!=null)return false;   // no ridge across a land with ground of its own
         int cellX=Math.floorDiv(c.origin().getX(),512),cellZ=Math.floorDiv(c.origin().getZ(),512);
         long seed=l.getSeed()^cellX*341873128712L^cellZ*132897987541L;
         var r=net.minecraft.util.RandomSource.create(seed);int length=150+r.nextInt(151),width=7+r.nextInt(5),height=25+r.nextInt(21);

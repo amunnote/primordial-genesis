@@ -16,7 +16,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class MenuDropNetwork {
     public static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(
-        new ResourceLocation("primordial","menu_drop"),()->"21","21"::equals,"21"::equals);
+        new ResourceLocation("primordial","menu_drop"),()->"22","22"::equals,"22"::equals);
     private MenuDropNetwork() {}
     public static void init() {
         local.primordial.guide.GuideNetwork.init();
@@ -58,6 +58,21 @@ public final class MenuDropNetwork {
             Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(20,GiftValues.class,GiftValues::encode,GiftValues::decode,GiftValues::handle,
             Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(21,CloudSeas.class,CloudSeas::encode,CloudSeas::decode,CloudSeas::handle,
+            Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+    /** the seas of clouds near this player (see CloudSeaClient) */
+    public record CloudSeas(java.util.List<local.primordial.qinglong.CloudCover> covers) {
+        static void encode(CloudSeas packet,FriendlyByteBuf buffer){buffer.writeCollection(packet.covers,(b,cover)->cover.write(b));}
+        static CloudSeas decode(FriendlyByteBuf buffer){return new CloudSeas(buffer.readList(local.primordial.qinglong.CloudCover::read));}
+        static void handle(CloudSeas packet,Supplier<NetworkEvent.Context> supplier){
+            var context=supplier.get();
+            context.enqueueWork(()->net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,()->()->local.primordial.client.CloudSeaClient.receive(packet.covers)));
+            context.setPacketHandled(true);
+        }
+    }
+    public static void syncClouds(ServerPlayer player,java.util.List<local.primordial.qinglong.CloudCover> covers) {
+        if(player.connection!=null)CHANNEL.send(PacketDistributor.PLAYER.with(()->player),new CloudSeas(covers));
     }
     /** the server's [sageGift] and [alchemistGift] values, so the client's tooltips, status page and guide show them */
     public record GiftValues(java.util.Map<String,String> values) {

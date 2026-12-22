@@ -8,7 +8,7 @@ import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.util.thread.EffectiveSide;
 
 /**
- * The [sageGift] and [alchemistGift] sections of primordial-common.toml. Every default is the game as it was before
+ * The [sageGift] and [alchemistGift] sections of primordial-common.toml, and the sync of every option clients must know. Every default is the game as it was before
  * they existed. The server's values rule: they are sent to each client on joining ({@link #snapshot}), and on the
  * client every reading goes through {@link #get}, so tooltips, the status page and the guide show the server's
  * numbers rather than whatever the player's own file says.
@@ -76,7 +76,9 @@ public final class GiftConfig {
             "Under Sage's Gift's first curse this is a wearer's main healing.").defineInRange("mendPerSecond",1D,0,1000));
         b.pop();
     }
-    private static <T extends ForgeConfigSpec.ConfigValue<?>> T put(ForgeConfigSpec.Builder b,T value) {
+    private static <T extends ForgeConfigSpec.ConfigValue<?>> T put(ForgeConfigSpec.Builder b,T value) {return put(value);}
+    /** makes an option one of those sent to clients (StrengthConfig adds its own) */
+    public static <T extends ForgeConfigSpec.ConfigValue<?>> T put(T value) {
         ALL.put(String.join(".",value.getPath()),value);return value;
     }
 

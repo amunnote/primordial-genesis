@@ -1,5 +1,10 @@
 {
-   "spawn_costs" : {},
+   "spawn_costs": {
+    "primordial:ember_feather_crow": {
+      "charge": 0.6,
+      "energy_budget": 0.12
+    }
+  },
    "carvers" : {
       "air" : [
          "minecraft:cave",
@@ -15,6 +20,30 @@
       [],
       [],
       [
+         "minecraft:ore_dirt",
+         "minecraft:ore_gravel",
+         "minecraft:ore_granite_upper",
+         "minecraft:ore_granite_lower",
+         "minecraft:ore_diorite_upper",
+         "minecraft:ore_diorite_lower",
+         "minecraft:ore_andesite_upper",
+         "minecraft:ore_andesite_lower",
+         "minecraft:ore_tuff",
+         "minecraft:ore_coal_upper",
+         "minecraft:ore_coal_lower",
+         "minecraft:ore_iron_upper",
+         "minecraft:ore_iron_middle",
+         "minecraft:ore_iron_small",
+         "minecraft:ore_gold",
+         "minecraft:ore_gold_lower",
+         "minecraft:ore_redstone",
+         "minecraft:ore_redstone_lower",
+         "minecraft:ore_diamond",
+         "minecraft:ore_diamond_large",
+         "minecraft:ore_diamond_buried",
+         "minecraft:ore_lapis",
+         "minecraft:ore_lapis_buried",
+         "minecraft:ore_copper",
          "primordial:fields_gold_ore"
       ],
       [],
@@ -38,13 +67,13 @@
          {
             "minCount" : 1,
             "type" : "primordial:ember_feather_crow",
-            "weight" : 4,
+            "weight" : 66,
             "maxCount" : 1
          },
          {
             "type" : "primordial:bifang",
             "minCount" : 1,
-            "weight" : 2,
+            "weight" : 20,
             "maxCount" : 1
          }
       ],

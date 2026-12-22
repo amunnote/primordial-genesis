@@ -20,7 +20,7 @@ public final class AffixClientConfig {
     public static final ForgeConfigSpec SPEC;
     public static final ForgeConfigSpec.EnumValue<Nameplate> NAMEPLATE;
     public static final ForgeConfigSpec.IntValue MAX_AFFIXES, MAX_WIDTH, BOSS_MUSIC_VOLUME;
-    public static final ForgeConfigSpec.BooleanValue DAMAGE_PARTICLES, DAMAGE_SOUNDS, BOSS_BARS;
+    public static final ForgeConfigSpec.BooleanValue DAMAGE_PARTICLES, DAMAGE_SOUNDS, BOSS_BARS, CLOUD_SEA;
     static {
         var builder=new ForgeConfigSpec.Builder();builder.push("nameplate");
         NAMEPLATE=builder.comment("How affixes show on a mob's name tag (the name itself is not changed, so death messages and other mods still see every affix).",
@@ -39,6 +39,9 @@ public final class AffixClientConfig {
         BOSS_BARS=builder.comment("This mod's own boss bars for its bosses (false: the game's plain bars).").define("customBossBars",true);
         BOSS_MUSIC_VOLUME=builder.comment("Battle music volume, in percent of the game's music volume (0: none, and the usual music goes on).").defineInRange("battleMusicVolume",100,0,100);
         builder.pop();
+        builder.push("world");
+        CLOUD_SEA=builder.comment("The sea of clouds over the Thunder Grove's stone pillars, and the haze under it.").define("cloudSea",true);
+        builder.pop();
         SPEC=builder.build();
     }
     private AffixClientConfig() {}
@@ -46,5 +49,6 @@ public final class AffixClientConfig {
     public static boolean damageParticles() {return get(DAMAGE_PARTICLES);}
     public static boolean damageSounds() {return get(DAMAGE_SOUNDS);}
     public static boolean bossBars() {return get(BOSS_BARS);}
+    public static boolean cloudSea() {return get(CLOUD_SEA);}
     public static float bossMusicVolume() {return get(BOSS_MUSIC_VOLUME)/100F;}
 }

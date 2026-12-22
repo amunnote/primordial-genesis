@@ -203,9 +203,9 @@ public final class AffixEvents {
             float amount=mob.getMaxHealth()*(state.primordial()?PRIMORDIAL_REGENERATION:AffixScaling.regenerationPercent(state.level)/100F);
             mob.heal(amount*(state.boss(BossAffix.GLUTTONY)?1.5F:1));
         }
-        int tier=state.primordial()?0:AffixScaling.potionTier(state.level);
-        if(tier>0&&state.has(MobAffix.STRENGTH))mob.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST,60,tier-1,false,false));
-        if(tier>0&&state.has(MobAffix.RESISTANCE))mob.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,60,tier-1,false,false));
+        int strength=state.primordial()?0:AffixScaling.strengthTier(state.level),resistance=state.primordial()?0:AffixScaling.resistanceTier(state.level);
+        if(strength>0&&state.has(MobAffix.STRENGTH))mob.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST,60,strength-1,false,false));
+        if(resistance>0&&state.has(MobAffix.RESISTANCE))mob.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,60,resistance-1,false,false));
         if(aggro&&AffixAccessories.acts(state,MobAffix.SUMMON,target)&&!state.tag.getBoolean("clone")&&mob.tickCount%200==0
             &&mob.getRandom().nextInt(100)<AffixScaling.summonChance(state.level))AffixMobActions.summon(state);
         if(aggro&&state.boss(BossAffix.GLUTTONY))AffixMobActions.consume(state);

@@ -45,7 +45,7 @@ public final class GuardianShrineFeature extends Feature<NoneFeatureConfiguratio
     }
 
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> c) {
-        if(GuardianAnchors.nearSeat(c.origin(),64))return false;
+        if(GuardianAnchors.nearSeat(c.origin(),64)||local.primordial.land.LandGrounds.taken(c.origin()))return false;
         var l=c.level();var o=c.origin();var r=c.random();int sea=c.chunkGenerator().getSeaLevel();
         if(o.getY()<=l.getMinBuildHeight()+8||o.getY()>=l.getMaxBuildHeight()-20)return false;
         switch(kind){

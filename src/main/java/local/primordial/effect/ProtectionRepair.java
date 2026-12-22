@@ -82,7 +82,7 @@ public final class ProtectionRepair {
         var at=player.position();
         boolean lost=!Double.isFinite(at.x)||!Double.isFinite(at.y)||!Double.isFinite(at.z)||at.y<player.level().getMinBuildHeight()-64;
         if(!lost&&(player.onGround()||player.getAbilities().flying))SAFE.put(player,at);
-        else{var safe=SAFE.getOrDefault(player,net.minecraft.world.phys.Vec3.atBottomCenterOf(player.level().getSharedSpawnPos()));
+        else if(lost){var safe=SAFE.getOrDefault(player,net.minecraft.world.phys.Vec3.atBottomCenterOf(player.level().getSharedSpawnPos()));
             player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);player.fallDistance=0;player.teleportTo(safe.x,safe.y,safe.z);}
     }
     /** for tests: forget what a wearer held */

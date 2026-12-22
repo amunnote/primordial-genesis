@@ -38,7 +38,7 @@ public final class AffixConfig {
         LEVELS_PER_AFFIX=builder.comment("The most affixes a mob can roll is 2, plus 1 for every this many levels of the nearest strongest player.").defineInRange("levelsPerAffix",20,1,1000);
         builder.pop();
         builder.comment("Bosses: tagged primordial:bosses (the Wither, the Ender Dragon, the Warden, forge:bosses, c:bosses) or any mob with a boss bar, from any mod.",
-            "This mod's own bosses are not affected by these.").push("bosses");
+            "This mod's own bosses are not affected by these (see ownBosses).").push("bosses");
         BOSS_AFFIXES=builder.comment("Bosses get affixes at all.").define("bossAffixes",true);
         BOSS_MIN_AFFIXES=builder.comment("Fewest affixes a boss rolls.").defineInRange("bossMinAffixes",5,0,32);
         BOSS_SIN_AFFIX=builder.comment("Bosses also get one of the seven sin affixes (Pride, Greed...).").define("bossSinAffix",true);
@@ -59,6 +59,7 @@ public final class AffixConfig {
         DAMAGE_FEEDBACK=builder.comment("Particles where a hit lands, by its kind: physical, magic, true, fixed, adaptive. Each player can also turn them off in primordial-client.toml.").define("particles",true);
         DAMAGE_FEEDBACK_SOUNDS=builder.comment("A sound for magic, true, fixed and adaptive hits (physical keeps the game's own). Each player can also turn them off in primordial-client.toml.").define("sounds",true);
         builder.pop();
+        StrengthConfig.define(builder);
         local.primordial.sage.GiftConfig.define(builder);
         SPEC=builder.build();
     }

@@ -11,13 +11,44 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Peaks above the Clouds",
+      "text": "The stone pillars of the Thunder Grove rise from the forest floor through a sea of clouds. In the middle of a territory stands the highest, the $(l)great peak$(), with lesser ones grown together with it:$(li)A $(l)ledge$() winds round it from the ground to the crown, by tunnels through the lesser peaks$(li)$(l)Vine bridges$() lead from the ledge to pillars near by$(li)On the crown a dais holds a chest of the thunder altar's spoils$(li)Whoever falls into the clouds drifts down unhurt$(br2)Any of the four lands already explored in an older world stays as it was."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Claw-Mark Canyons",
+      "text": "The Blade Wastes are a pale plateau torn to its foot by four great $(l)claw marks$(), with many shallower ones about them:$(li)The walls fall in steps, and slopes of rubble lead back up$(li)Natural $(l)bridges$() still span the great marks$(li)Thin stone blades stand in ranks, curved like claws$(br2)In the middle rises a $(l)peak$() like a blade, too sheer to climb. A cleft runs right through its foot, and in it lies a sword grave with a chest."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Sunset Mesas",
+      "text": "The Sun Fields climb in steps, their cliffs banded aslant in many colours. Between the cliffs there is always a gentler slope, all the way to the top.$(br2)On the highest mesa grows a $(l)giant wutong$():$(li)A $(l)root$() winds up round its trunk and can be walked to the fork$(li)In the fork lies a $(l)great nest$(), with a chest beside its fire altar"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Shell Isle",
+      "text": "Isles of basalt columns, lone stacks and $(l)sea arches$() stand about the Tide Sea. Every isle has a side where one can land.$(br2)The great isle in the middle is a vast $(l)tortoise shell$() that can be walked to its top. A $(l)sea cave$() opens in one side:$(li)A boat can enter it and follow the water to the hall within$(li)A break in the shell lets a shaft of daylight down on an islet$(li)On the islet stands a sunken shrine with a chest"
+    },
+    {
+      "type": "patchouli:text",
       "title": "Airs of the Lands",
       "text": "Each land changes how fights go inside it:$(li)$(l)Thunder Grove$(): a player who is not hungry heals half a heart every 10 seconds; in rain, lightning flashes through the grove$(li)$(l)Blade Wastes$(): every melee blow is 15% heavier, yours and the monsters' alike$(li)$(l)Sun Fields$(): a melee hit has a 1 in 7 chance to set the target alight for 3 seconds, and no one there freezes$(li)$(l)Tide Sea$(): under water your breath runs out twice as fast, unless water breathing or a conduit holds it"
     },
     {
       "type": "patchouli:text",
+      "title": "Monsters of the Lands",
+      "text": "On the ground or in the water of a land, its own monster is never far:$(li)$(l)Thunder Jiao$(): Thunder Grove, by night$(li)$(l)Geng Blade Wraith$(): Blade Wastes, by night$(li)$(l)Ember Feather Crow$(): Sun Fields, by day$(li)$(l)Xuan Serpent$(): Tide Sea, in the water at any hour"
+    },
+    {
+      "type": "patchouli:text",
       "title": "Shrines",
       "text": "Small ruins lie scattered through the four lands, each with a chest of that land's spoils:$(li)Qinglong: a thunder altar, a ring of weathered copper rods$(li)Baihu: a sword grave, broken blades round a cairn$(li)Zhuque: a fire altar, campfires at the corners of a red dais$(li)Xuanwu: a sunken shrine, a prismarine room on the sea floor"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "primordial:old_blade_iron",
+      "title": "Swords of an Old War",
+      "text": "The giant swords of the Blade Wastes rusted through long ago: their edges are Old Blade Iron, their guards and pommels Faded Gilding. Broken, they give an iron or gold nugget now and then; Silk Touch takes the whole block for building."
     }
   ]
 }

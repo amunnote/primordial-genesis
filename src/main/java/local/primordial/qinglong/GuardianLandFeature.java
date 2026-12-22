@@ -34,7 +34,7 @@ public final class GuardianLandFeature extends Feature<NoneFeatureConfiguration>
     private static int ground(WorldGenLevel l,int x,int z) {return l.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x,z)-1;}
 
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> c) {
-        if(GuardianAnchors.nearSeat(c.origin(),64))return false;
+        if(GuardianAnchors.nearSeat(c.origin(),64)||local.primordial.land.LandGrounds.taken(c.origin()))return false;
         var l=c.level();var o=c.origin();var r=c.random();
         if(o.getY()<=l.getMinBuildHeight()+8||o.getY()>=l.getMaxBuildHeight()-48)return false;
         return switch(kind){
@@ -44,7 +44,7 @@ public final class GuardianLandFeature extends Feature<NoneFeatureConfiguration>
             case STONE_FOREST->stoneForest(l,o,r);
             case LAVA_RIFT->lavaRift(l,o,r);
             case WUTONG_SHRUB->wutongShrub(l,o,r);
-            case SHELL_ISLET->shellIslet(l,o,r,c.chunkGenerator().getSeaLevel());
+            case SHELL_ISLET->(r.nextInt(3)==0||local.primordial.land.LandGrounds.here(local.primordial.xuanwu.TideIsles.class,o)==null)&&shellIslet(l,o,r,c.chunkGenerator().getSeaLevel());
             case ICE_FLOE->iceFloe(l,o,r,c.chunkGenerator().getSeaLevel());
             case JADE_SPIRES->jadeSpires(l,o,r,c.chunkGenerator().getSeaLevel());
         };
@@ -55,6 +55,9 @@ public final class GuardianLandFeature extends Feature<NoneFeatureConfiguration>
         int rx=5+r.nextInt(5),rz=5+r.nextInt(5),depth=5+r.nextInt(4);
         var top=o.above(26+r.nextInt(18));
         if(top.getY()+6>=l.getMaxBuildHeight())return false;
+        // among the cloud peaks they ride just over the clouds, clear of the pillars' crowns
+        var land=local.primordial.land.LandGrounds.here(CloudPeaks.class,o);
+        if(land!=null){if(land.court||o.getY()>land.clouds()-8||r.nextInt(4)!=0)return false;top=new BlockPos(o.getX(),land.clouds()+14+r.nextInt(26),o.getZ());}
         for(int x=-rx;x<=rx;x++)for(int z=-rz;z<=rz;z++)for(int y=-depth;y<=4;y++)if(!l.isEmptyBlock(top.offset(x,y,z)))return false;
         var rock=QinglongContent.CLOUDROCK.get().defaultBlockState();
         for(int x=-rx;x<=rx;x++)for(int z=-rz;z<=rz;z++){
@@ -111,16 +114,16 @@ public final class GuardianLandFeature extends Feature<NoneFeatureConfiguration>
         if(!l.getBlockState(o.below()).isSolidRender(l,o.below()))return false;
         boolean alongX=r.nextBoolean();int blade=16+r.nextInt(9),buried=4;
         for(int y=0;y<blade+10;y++)if(!replaceable(l,o.above(y)))return false;
-        var edge=Blocks.IRON_BLOCK.defaultBlockState();var core=local.primordial.baihu.BaihuContent.BLADESTONE.get().defaultBlockState();
+        var edge=local.primordial.baihu.BaihuContent.OLD_BLADE_IRON.get().defaultBlockState();var gilding=local.primordial.baihu.BaihuContent.FADED_GILDING.get().defaultBlockState();var core=local.primordial.baihu.BaihuContent.BLADESTONE.get().defaultBlockState();
         for(int y=-buried;y<blade;y++){
             int half=y<blade-4?1:0;   // the point narrows to one
             for(int w=-half;w<=half;w++){var p=alongX?o.offset(w,y,0):o.offset(0,y,w);put(l,p,w==0?core:edge);}
         }
         // the guard, the grip and the pommel
         int guard=blade;
-        for(int w=-3;w<=3;w++){var p=alongX?o.offset(w,guard,0):o.offset(0,guard,w);put(l,p,(Math.abs(w)==3?Blocks.GOLD_BLOCK:Blocks.POLISHED_DEEPSLATE).defaultBlockState());}
+        for(int w=-3;w<=3;w++){var p=alongX?o.offset(w,guard,0):o.offset(0,guard,w);put(l,p,Math.abs(w)==3?gilding:Blocks.POLISHED_DEEPSLATE.defaultBlockState());}
         for(int y=1;y<=5;y++)put(l,o.above(guard+y),(y%2==0?Blocks.CHAIN.defaultBlockState():Blocks.POLISHED_BLACKSTONE.defaultBlockState()));
-        put(l,o.above(guard+6),Blocks.GOLD_BLOCK.defaultBlockState());
+        put(l,o.above(guard+6),gilding);
         // the ground cracked where it struck
         for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++){if(x*x+z*z>16||r.nextInt(3)==0)continue;
             int y=ground(l,o.getX()+x,o.getZ()+z);var g=new BlockPos(o.getX()+x,y,o.getZ()+z);
@@ -196,9 +199,16 @@ public final class GuardianLandFeature extends Feature<NoneFeatureConfiguration>
                 BlockState s=y==top?(local.primordial.xuanwu.TideSeaFeature.seam(dx,dz,2.6)?Blocks.DEEPSLATE_TILES.defaultBlockState():shell):y>=sea-2?shell:Blocks.STONE.defaultBlockState();
                 put(l,new BlockPos(x,y,z),s);
             }
-            if(top>=sea&&d<0.75&&r.nextInt(4)==0)put(l,new BlockPos(x,top+1,z),Blocks.SNOW.defaultBlockState());
+            if(top>=sea)snow(l,new BlockPos(x,top+1,z));
         }
         return true;
+    }
+    /**
+     * Snow where the sea is frozen. The game lays it chunk by chunk as each is finished, so what a feature builds out into a
+     * finished chunk would stay bare, cut off along the chunk's edge.
+     */
+    public static void snow(WorldGenLevel l,BlockPos p) {
+        if(l.ensureCanWrite(p)&&l.isEmptyBlock(p)&&l.getBiome(p).value().shouldSnow(l,p))l.setBlock(p,Blocks.SNOW.defaultBlockState(),2);
     }
     private static boolean iceFloe(WorldGenLevel l,BlockPos o,RandomSource r,int sea) {
         int radius=3+r.nextInt(5);boolean any=false;

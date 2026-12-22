@@ -179,31 +179,32 @@ public final class SageHeart {
         SageProgress.refresh(player);
         boolean active=active(player);
         var health=player.getAttribute(Attributes.MAX_HEALTH);
-        health.removeModifier(HEALTH_CAP);
         boolean curseArmor=active&&netherUnlocked(player)&&GiftConfig.get(GiftConfig.NETHER_ARMOR)&&!Protection.active(player)&&!SinAbsolutions.wears(player,local.primordial.affix.BossAffix.ENVY);
         adjustEquipmentArmor(player,Attributes.ARMOR,ARMOR_CURSE,curseArmor);
         adjustEquipmentArmor(player,Attributes.ARMOR_TOUGHNESS,TOUGHNESS_CURSE,curseArmor);
-        if(!active||!judging(player))return;
+        if(!active||!judging(player)){settle(health,HEALTH_CAP,"sage_health_cap",0);return;}
         // third curse: the level cannot pass the luck, and max health cannot pass the level (at least 1)
         capExperience(player);
+        double share=0;
         if(!Protection.active(player)&&GiftConfig.get(GiftConfig.HEALTH_CAP)&&!SinAbsolutions.wears(player,local.primordial.affix.BossAffix.PRIDE)){
-            double max=health.getValue();
+            double max=valueWithout(health,HEALTH_CAP);
             double cap=Math.max(1,player.experienceLevel*GiftConfig.get(GiftConfig.HEALTH_PER_LEVEL));
-            if(max>cap)health.addTransientModifier(new AttributeModifier(HEALTH_CAP,"sage_health_cap",cap/max-1,AttributeModifier.Operation.MULTIPLY_TOTAL));
+            if(max>cap)share=cap/max-1;
         }
+        settle(health,HEALTH_CAP,"sage_health_cap",share);
         if(player.getHealth()>player.getMaxHealth())player.setHealth(player.getMaxHealth());
         if(noHunger()){player.getFoodData().setFoodLevel(20);player.getFoodData().setSaturation(0);player.getFoodData().setExhaustion(0);}
     }
     private static void adjustEquipmentArmor(Player player,Attribute attribute,UUID curse,boolean active) {
         var instance=player.getAttribute(attribute);if(instance==null)return;
-        instance.removeModifier(curse);if(!active)return;
+        if(!active){settle(instance,curse,"sage_equipment_armor",0);return;}
         Set<UUID> equipment=new HashSet<>();
         for(var slot:EquipmentSlot.values())for(var modifier:player.getItemBySlot(slot).getAttributeModifiers(slot).get(attribute))equipment.add(modifier.getId());
         CuriosApi.getCuriosInventory(player).ifPresent(inv->{for(var result:inv.findCurios(stack->!stack.isEmpty())){
             var context=result.slotContext();var uuid=CuriosApi.getSlotUuid(context);
             for(var modifier:CuriosApi.getAttributeModifiers(context,uuid,result.stack()).get(attribute))equipment.add(modifier.getId());
         }});
-        double raw=instance.getValue(),base=instance.getBaseValue();
+        double raw=valueWithout(instance,curse),base=instance.getBaseValue();
         for(var modifier:instance.getModifiers(AttributeModifier.Operation.ADDITION))if(!equipment.contains(modifier.getId()))base+=modifier.getAmount();
         // pseudo alchemical armor keeps a share of what it gives (half by default)
         double share=pseudoArmorShare();
@@ -215,8 +216,27 @@ public final class SageHeart {
         }
         double desired=base;
         for(var modifier:instance.getModifiers(AttributeModifier.Operation.MULTIPLY_BASE))if(!equipment.contains(modifier.getId()))desired+=base*modifier.getAmount();
-        for(var modifier:instance.getModifiers(AttributeModifier.Operation.MULTIPLY_TOTAL))if(!equipment.contains(modifier.getId()))desired*=1+modifier.getAmount();
+        for(var modifier:instance.getModifiers(AttributeModifier.Operation.MULTIPLY_TOTAL))if(!modifier.getId().equals(curse)&&!equipment.contains(modifier.getId()))desired*=1+modifier.getAmount();
         desired=attribute.sanitizeValue(desired);
-        if(raw>0&&Math.abs(raw-desired)>0.000001)instance.addTransientModifier(new AttributeModifier(curse,"sage_equipment_armor",desired/raw-1,AttributeModifier.Operation.MULTIPLY_TOTAL));
+        settle(instance,curse,"sage_equipment_armor",raw>0&&Math.abs(raw-desired)>0.000001?desired/raw-1:0);
+    }
+    /** what an attribute would be without one of its modifiers (the game's own sum) */
+    private static double valueWithout(net.minecraft.world.entity.ai.attributes.AttributeInstance instance,UUID left) {
+        double base=instance.getBaseValue();
+        for(var modifier:instance.getModifiers(AttributeModifier.Operation.ADDITION))if(!modifier.getId().equals(left))base+=modifier.getAmount();
+        double value=base;
+        for(var modifier:instance.getModifiers(AttributeModifier.Operation.MULTIPLY_BASE))if(!modifier.getId().equals(left))value+=base*modifier.getAmount();
+        for(var modifier:instance.getModifiers(AttributeModifier.Operation.MULTIPLY_TOTAL))if(!modifier.getId().equals(left))value*=1+modifier.getAmount();
+        return instance.getAttribute().sanitizeValue(value);
+    }
+    /**
+     * Sets a curse's modifier, or takes it off (0), only when it changes: every touch of an attribute sends it again to
+     * everyone near, and this runs each tick.
+     */
+    private static void settle(net.minecraft.world.entity.ai.attributes.AttributeInstance instance,UUID id,String name,double share) {
+        var existing=instance.getModifier(id);
+        if(existing==null?share==0:share!=0&&Math.abs(existing.getAmount()-share)<1e-9)return;
+        if(existing!=null)instance.removeModifier(id);
+        if(share!=0)instance.addTransientModifier(new AttributeModifier(id,name,share,AttributeModifier.Operation.MULTIPLY_TOTAL));
     }
 }

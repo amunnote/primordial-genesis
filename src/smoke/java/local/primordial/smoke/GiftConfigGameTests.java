@@ -69,7 +69,8 @@ public final class GiftConfigGameTests {
         }
         helper.assertTrue(SageText.percent(0.005).equals("0.5%")&&SageText.percent(0.33).equals("33%")&&SageText.number(2.0).equals("2"),"numbers read cleanly");
         var paths=new HashSet<>(GiftConfig.paths());
-        helper.assertTrue(paths.size()==30&&paths.contains("sageGift.curses.healthPerLevel")&&paths.contains("alchemistGift.mendPerSecond"),"every option is synced: "+paths.size());
+        long gifts=paths.stream().filter(path->path.startsWith("sageGift.")||path.startsWith("alchemistGift.")).count();
+        helper.assertTrue(gifts==30&&paths.contains("sageGift.curses.healthPerLevel")&&paths.contains("alchemistGift.mendPerSecond"),"every option is synced: "+gifts);
         helper.succeed();
     }
 

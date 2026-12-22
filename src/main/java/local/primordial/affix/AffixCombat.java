@@ -47,7 +47,7 @@ public final class AffixCombat {
     /** how much of the victim's armor the attacker ignores: a mob's Armor Pierce affix, or a charm's or the accessory's pierce */
     public static double armorPierce(LivingEntity victim,LivingEntity attacker) {
         var state=attacker instanceof Mob mob?AffixState.get(mob):null;
-        if(AffixAccessories.acts(state,MobAffix.ARMOR_PIERCE,victim))return Math.min(100,state.level)/100.0;
+        if(AffixAccessories.acts(state,MobAffix.ARMOR_PIERCE,victim))return AffixScaling.armorPiercePercent(state.level)/100.0;
         return Math.max(local.primordial.item.AlchemyCharmItem.armorPierce(attacker),
             AffixAccessories.wears(attacker,MobAffix.ARMOR_PIERCE)?Math.min(1,0.25*AffixAccessories.power(attacker)):0);
     }
@@ -60,7 +60,8 @@ public final class AffixCombat {
         // Vanilla dragons/projectiles may use hardcoded damage instead of the attack attribute.
         // (the Primordial Lord's spells are tuned as they are: its affix count does not swell them)
         if(!attacker.primordial()&&(attacker.mob.getAttribute(Attributes.ATTACK_DAMAGE)==null||source.getDirectEntity()!=attacker.mob)) {
-            amount=(amount+attacker.affixes.size()*3)*(float)(1+attacker.affixes.size()*AffixState.PER_AFFIX);
+            int count=attacker.affixes.size();
+            amount=(float)((amount+count*StrengthConfig.get(StrengthConfig.ATTACK_PER_AFFIX))*(1+count*StrengthConfig.get(StrengthConfig.PERCENT_PER_AFFIX)));
             if(attacker.tag.getBoolean("pridePhase"))amount*=1.5F;
             if(attacker.boss(BossAffix.WRATH))amount*=1+attacker.tag.getInt("rageSteps")*0.1F;
         }
@@ -129,8 +130,9 @@ public final class AffixCombat {
         if(defender!=null) {
             defender.combat();if(source.getEntity() instanceof LivingEntity attacking) {
                 if(defender.has(MobAffix.CURSE))curse(defender,attacking);
-                if(AffixAccessories.acts(defender,MobAffix.SLOWNESS,attacking)&&!Protection.active(attacking))attacking.addEffect(
-                    new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,100,AffixScaling.slownessTier(defender.level)-1));
+                int slow=AffixScaling.slownessTier(defender.level);
+                if(slow>0&&AffixAccessories.acts(defender,MobAffix.SLOWNESS,attacking)&&!Protection.active(attacking))attacking.addEffect(
+                    new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,100,slow-1));
                 if(AffixAccessories.acts(defender,MobAffix.SEAL,attacking)&&roll(defender,AffixScaling.sealChance(defender.level)))ItemSeal.apply(attacking);
                 if(AffixAccessories.acts(defender,MobAffix.REFLECTION,attacking))secondary(()->attacking.hurt(defender.mob.damageSources().thorns(defender.mob),
                     amount*AffixScaling.reflectPercent(defender.level)/100F));

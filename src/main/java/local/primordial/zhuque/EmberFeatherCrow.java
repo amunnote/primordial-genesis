@@ -21,6 +21,8 @@ public class EmberFeatherCrow extends Monster implements GeoEntity {
     @Override protected void defineSynchedData(){super.defineSynchedData();entityData.define(PHASE,0);}
     public static AttributeSupplier.Builder attributes(){return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH,22).add(Attributes.ATTACK_DAMAGE,7).add(Attributes.MOVEMENT_SPEED,0.3).add(Attributes.FOLLOW_RANGE,28);}
     @Override protected void registerGoals(){targetSelector.addGoal(1,new HurtByTargetGoal(this));targetSelector.addGoal(2,new NearestAttackableTargetGoal<>(this,Player.class,true));}
+    /** a bird of the day: the game would refuse a monster any lit place, and this one spawns in no other */
+    @Override public float getWalkTargetValue(net.minecraft.core.BlockPos pos,net.minecraft.world.level.LevelReader level){return 0;}
     @Override public boolean causeFallDamage(float d,float m,net.minecraft.world.damagesource.DamageSource s){return false;}
     @Override protected void customServerAiStep(){
         super.customServerAiStep();setNoGravity(true);var target=getTarget();int phase=entityData.get(PHASE);

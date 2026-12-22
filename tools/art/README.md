@@ -27,11 +27,29 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/art/capsule.ps1 -OutDi
 - `charm_designs.cs`、`acc_designs.cs`、`recipe_designs.cs`、`fauna_items.cs`、`capsule_designs.cs`：同一个 `partial class Designs` 的各部分；驱动脚本把它们拼在一起编译。
 - `creatures.cs`、`creature_designs.cs`：方块式生物模型与贴图展开。
 
-`SinLords.java` 生成暴怒、嫉妒、贪婪、色欲、暴食、懒惰六位罪主及其武器、坐骑的模型、贴图、动画和雕像贴图：在仓库根目录运行 `java tools/art/SinLords.java src/main/resources/assets/primordial`。
+`SinLords.java` 生成七位罪主的 17 份 GeckoLib 模型、7 份动画和每个模型的常规贴图、发光遮罩、雕像贴图及雕像遮罩。使用 JDK 17 在仓库根目录执行以下命令即可重新生成。
+
+```powershell
+java "-Dfile.encoding=UTF-8" tools/art/SinLords.java src/main/resources/assets/primordial
+```
+
+角色与配件共用绑定姿势坐标。修改手部或坐鞍位置时，请同时检查配件的握点、`client/LordAttachments.java` 中的挂点及休眠姿势。改动暴食枪尖或枪身轴线时，还需同步 `client/SinBossClient.java` 的投枪定位。
+
+| 职介 | 角色 | 独立配件 | 挂点 |
+| --- | --- | --- | --- |
+| 剑士 | 懒惰 | `sloth_greatsword` | `weapon` |
+| 弓兵 | 傲慢 | `pride_bow`、`pride_blades` | `weapon`、`halo` |
+| 骑兵 | 贪婪 | `greed_lance`、`greed_mount` | `weapon`、`mount` |
+| 狂战士 | 暴怒 | `wrath_claw_right`、`wrath_claw_left` | `right_hand`、`left_hand` |
+| 暗杀者 | 嫉妒 | `envy_dagger` | `weapon`，复制的物品使用 `right_item` |
+| 魔法师 | 色欲 | `lust_sceptre` | `weapon` |
+| 枪兵 | 暴食 | `gluttony_lance` | `weapon` |
 
 `SigilsAndCores.java` 生成七罪之印（16×16 静态）和四个维度核心（8 帧动画条与 mcmeta）：在仓库根目录运行 `java tools/art/SigilsAndCores.java src/main/resources/assets/primordial`；末尾再加一个 PNG 路径时只输出预览图，不改动贴图。
 
 `SinAbsolutions.java` 生成七件赦罪饰品（16×16 静态，角、指环、冠、心锁、镜、獠牙、铃各一）：在仓库根目录运行 `java tools/art/SinAbsolutions.java src/main/resources/assets/primordial`；末尾再加一个 PNG 路径时只输出预览图，不改动贴图。
+
+`BladeBlocks.java` 生成肃金刃原巨剑用的两种方块贴图（残锋旧铁、褪色鎏金，16×16 静态）：在仓库根目录运行 `java tools/art/BladeBlocks.java src/main/resources/assets/primordial/textures/block`。
 
 `NbtRename.java` 是把结构 `.nbt` 文件中 `angel_charm` 改名为 `primordial` 的一次性工具：`java tools/art/NbtRename.java <目录或文件...>`（递归处理其中的 `.nbt`）。
 

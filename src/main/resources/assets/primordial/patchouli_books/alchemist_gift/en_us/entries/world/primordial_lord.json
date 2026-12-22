@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "I: Manifestation",
-      "text": "1500 health, 20 armor.$(li)$(l)Judgement Blade$(): a three-blow combo, the last throwing you up$(li)$(l)Primordial Circle$(): an 8-block circle at its feet that bursts after 2 seconds$(li)$(l)Borrowed Sin$(): its halo lights in one colour, then it uses that lord's signature: Pride's gates, Wrath's charge, Envy's backstab, Greed's gold rain, Lust's butterflies, Gluttony's pull, Sloth's slumber"
+      "text": "$(primordial_cfg:x1500.ownBosses.primordialLord.health) health, 20 armor.$(li)$(l)Judgement Blade$(): a three-blow combo, the last throwing you up$(li)$(l)Primordial Circle$(): an 8-block circle at its feet that bursts after 2 seconds$(li)$(l)Borrowed Sin$(): its halo lights in one colour, then it uses that lord's signature: Pride's gates, Wrath's charge, Envy's backstab, Greed's gold rain, Lust's butterflies, Gluttony's pull, Sloth's slumber"
     },
     {
       "type": "patchouli:text",

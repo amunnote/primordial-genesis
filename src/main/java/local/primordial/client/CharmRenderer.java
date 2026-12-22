@@ -7,6 +7,7 @@ import java.io.IOException;
 import local.primordial.Primordial;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import com.mojang.blaze3d.platform.TextureUtil;
@@ -19,7 +20,12 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 public final class CharmRenderer extends BlockEntityWithoutLevelRenderer {
-    public static final ResourceLocation SOURCE = new ResourceLocation(Primordial.ID, "textures/item/ascension_charm.png");
+    // (not under textures/item: everything there is stitched into the block atlas, which never draws these)
+    public static final ResourceLocation SOURCE = new ResourceLocation(Primordial.ID, "textures/charm/ascension_charm.png");
+    /** where a flat item has its front: just before the middle of the model. In the hand, the item frame and on the ground it is placed by that middle */
+    private static final double FRONT=8.5/16;
+    /** in first person it is held further from the eye */
+    private static final double FIRST_PERSON_DEPTH=0;
     private static CharmRenderer instance;
     private static CharmRenderer crystalInstance;
     private final ResourceLocation source;
@@ -39,7 +45,7 @@ public final class CharmRenderer extends BlockEntityWithoutLevelRenderer {
     }
     public static CharmRenderer crystalInstance() {
         if (crystalInstance == null) crystalInstance = new CharmRenderer(
-                new ResourceLocation(Primordial.ID, "textures/item/purification_crystal_sheet.png"), "purification_crystal");
+                new ResourceLocation(Primordial.ID, "textures/charm/purification_crystal.png"), "purification_crystal");
         return crystalInstance;
     }
     public void invalidate() {
@@ -77,11 +83,12 @@ public final class CharmRenderer extends BlockEntityWithoutLevelRenderer {
         int index=SpriteFrames.frameIndex(System.nanoTime()-origin);
         var frame=frames[index];lastFrame=index;
         double scale=1.0/displaySize;
-        pose.pushPose();pose.translate(0.5,0.5,0);
+        pose.pushPose();pose.translate(0.5,0.5,context.firstPerson()?FIRST_PERSON_DEPTH:FRONT);
         float left=(float)(-frame.centerX()*scale),right=left+(float)(frame.width()*scale);
         float top=(float)(frame.centerY()*scale),bottom=top-(float)(frame.height()*scale);
-        VertexConsumer vertices=buffers.getBuffer(RenderType.entityTranslucentEmissive(textures[index]));
-        quad(vertices,pose.last().pose(),pose.last().normal(),left,right,bottom,top,light,overlay,false);
+        // always at full brightness. Not entityTranslucentEmissive: that leaves no depth behind, and an item frame, drawn later, would cover it
+        VertexConsumer vertices=buffers.getBuffer(RenderType.entityTranslucent(textures[index]));
+        quad(vertices,pose.last().pose(),pose.last().normal(),left,right,bottom,top,LightTexture.FULL_BRIGHT,overlay,false);
         // No extra rotation: the animation comes only from the eight supplied frames.
         pose.popPose();
     }

@@ -16,6 +16,11 @@
                    "ChunkGuardianBiomeMixin",
                    "MultiNoiseGuardianMixin",
                    "WrappedBiomeSourceMixin",
+                   "RandomStateRouterAccessor",
+                   "ChunkGeneratorLandGroundMixin",
+                   "IcebergFairwayMixin",
+                   "ChunkMapWorldgenAccessor",
+                   "ChunkMapLandGroundMixin",
                    "AlchemyFurnaceAccessor",
                    "TransientCraftingMenuAccessor",
                    "CraftingMenuPlayerAccessor",
@@ -78,7 +83,8 @@
                    "SpiritCompositeTypeAccessor",
                    "SpiritCompositeStateAccessor",
                    "SpiritTextureShardAccessor",
-                   "SpiritRenderMixin"
+                   "SpiritRenderMixin",
+                   "LevelRendererCloudSeaMixin"
                ],
     "injectors":  {
                       "defaultRequire":  1

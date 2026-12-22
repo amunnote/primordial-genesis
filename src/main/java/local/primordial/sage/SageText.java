@@ -19,6 +19,25 @@ public final class SageText {
         text=text.replaceAll("0+$","");
         return text.endsWith(".")?text.substring(0,text.length()-1):text;
     }
+    /**
+     * An option in the guide's text, $(primordial_cfg:...), by its path. In front of the path may stand a way to write it:
+     * "pct." a share as a percent (0.75 → 75%); "x1400." that many times it (a boss's health); "lvl." a number put before
+     * L, left out when 1 (L%, 2L%); "roman." a level (III).
+     */
+    public static String option(String argument) {
+        int dot=argument.indexOf('.');String way=dot<0?"":argument.substring(0,dot);
+        boolean times=way.matches("x[0-9]+"),known=times||way.equals("pct")||way.equals("lvl")||way.equals("roman");
+        Object value=GiftConfig.byPath(known?argument.substring(dot+1):argument);
+        if(!(value instanceof Number number))return value==null?"?":String.valueOf(value);
+        double amount=number.doubleValue();
+        if(times)return number(amount*Integer.parseInt(way.substring(1)));
+        return switch(way){
+            case "pct"->percent(amount);
+            case "lvl"->amount==1?"":number(amount);
+            case "roman"->{String[] levels={"0","I","II","III","IV","V","VI","VII","VIII","IX","X"};int level=(int)amount;yield level>=0&&level<levels.length?levels[level]:number(amount);}
+            default->number(amount);
+        };
+    }
     /** 0.33 → "33%", 0.005 → "0.5%" */
     public static String percent(double share) {return number(share*100)+"%";}
 

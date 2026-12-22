@@ -44,9 +44,15 @@ public final class SunFieldsFeature extends Feature<NoneFeatureConfiguration> {
         for(int x=-foot;x<=foot;x++)for(int z=-foot;z<=foot;z++)if(x*x+z*z<=foot*foot+5&&l.getBlockState(p.offset(x,-1,z)).isSolidRender(l,p.offset(x,-1,z)))put(l,p.offset(x,-1,z),(Math.floorMod(x*13+z*7,7)==0?Blocks.ORANGE_TERRACOTTA:Blocks.TERRACOTTA).defaultBlockState());
     }
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> c){
-        if(local.primordial.qinglong.GuardianAnchors.nearSeat(c.origin(),64))return false;
+        if(local.primordial.qinglong.GuardianAnchors.nearSeat(c.origin(),64)||local.primordial.land.LandGrounds.taken(c.origin()))return false;
         var l=c.level();var p=c.origin();var random=c.random();
         if(p.getY()<l.getMinBuildHeight()+5||p.getY()>l.getMaxBuildHeight()-40||!l.getBlockState(p.below()).isSolidRender(l,p.below()))return false;
+        // among the mesas the wutongs stand in groves, and leave the great one its room
+        var land=kind==Kind.TREE||kind==Kind.KNOLL?local.primordial.land.LandGrounds.here(SunsetMesas.class,p):null;
+        if(land!=null&&!land.court){
+            if(kind==Kind.KNOLL||land.patch(p.getX()/85.0+20,p.getZ()/85.0)<0.05||random.nextInt(5)==0)return false;
+            var great=land.tree;if(great!=null&&Math.hypot(p.getX()-great.x,p.getZ()-great.z)<76)return false;
+        }
         if(kind==Kind.TREE){
             // wild wutongs stand large and close: room for the trunk, and no other wutong trunk within six blocks
             int h=18+random.nextInt(9);double scale=1.3+random.nextDouble()*0.2;

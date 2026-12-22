@@ -260,6 +260,7 @@ public final class Primordial {
                     output.accept(TRUTH_ALCHEMY_ALTAR_ITEM.get());output.accept(PRIMORDIAL_ALCHEMY_ALTAR_ITEM.get());
                     output.accept(local.primordial.qinglong.QinglongContent.CLOUDROCK_ITEM.get());
                     output.accept(local.primordial.baihu.BaihuContent.BLADESTONE_ITEM.get());
+                    output.accept(local.primordial.baihu.BaihuContent.OLD_BLADE_IRON_ITEM.get());output.accept(local.primordial.baihu.BaihuContent.FADED_GILDING_ITEM.get());
                     for(var item:java.util.List.of(local.primordial.xuanwu.XuanwuContent.ROCK_ITEM,local.primordial.xuanwu.XuanwuContent.SCALE,local.primordial.xuanwu.XuanwuContent.SHELL,local.primordial.xuanwu.XuanwuContent.TALISMAN))output.accept(item.get());
                     for(var item:local.primordial.fauna.FaunaContent.TAB)output.accept(item.get());
                     output.accept(local.primordial.zhuque.ZhuqueContent.LOG_ITEM.get());output.accept(local.primordial.zhuque.ZhuqueContent.LEAVES_ITEM.get());output.accept(local.primordial.zhuque.ZhuqueContent.FEATHER.get());output.accept(local.primordial.zhuque.ZhuqueContent.FLUFF.get());output.accept(local.primordial.zhuque.ZhuqueContent.TALISMAN.get());

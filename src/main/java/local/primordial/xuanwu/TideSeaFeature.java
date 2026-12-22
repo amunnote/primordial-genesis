@@ -13,7 +13,9 @@ public final class TideSeaFeature extends Feature<NoneFeatureConfiguration> {
         double dx=x-spacing*Math.sqrt(3)*(a+b/2.0),dz=z-spacing*1.5*b,d=dx*dx+dz*dz;if(d<first){second=first;first=d;}else if(d<second)second=d;
     }return second-first<spacing*1.7;}
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> c){
-        if(local.primordial.qinglong.GuardianAnchors.nearSeat(c.origin(),64))return false;
+        if(local.primordial.qinglong.GuardianAnchors.nearSeat(c.origin(),64)||local.primordial.land.LandGrounds.taken(c.origin()))return false;
+        // where the sea has isles of its own, fewer reefs lie between them
+        if(kind!=Kind.ROCK&&c.random().nextBoolean()&&local.primordial.land.LandGrounds.here(TideIsles.class,c.origin())!=null)return false;
         var l=c.level();var o=c.origin();var rand=c.random();int sea=c.chunkGenerator().getSeaLevel(),bed=l.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,o.getX(),o.getZ())-1;
         if(bed>=sea||!l.getBiome(new BlockPos(o.getX(),sea-2,o.getZ())).is(XuanwuWorldgen.BIOME))return false;
         int radius=kind==Kind.REEF?7:kind==Kind.ROCK?3:2,h=6+rand.nextInt(9);
@@ -27,6 +29,7 @@ public final class TideSeaFeature extends Feature<NoneFeatureConfiguration> {
                 Block b=kind==Kind.ICE?(y>sea?((y&1)==0?Blocks.BLUE_ICE:Blocks.PACKED_ICE):XuanwuContent.ROCK.get()):y==top?(seam(dx,dz,2.5)?Blocks.DEEPSLATE_TILES:XuanwuContent.ROCK.get()):Blocks.STONE;
                 l.setBlock(new BlockPos(x,y,z),b.defaultBlockState(),2);
             }
+            if(top>=sea)local.primordial.qinglong.GuardianLandFeature.snow(l,new BlockPos(x,top+1,z));
         }
         // Living tube coral is placed under water at the reef foot, not exposed on the dry cap.
         if(kind==Kind.REEF)for(int dx=-2;dx<=2;dx++)l.setBlock(new BlockPos(o.getX()+dx,sea-2,o.getZ()+6),Blocks.TUBE_CORAL_BLOCK.defaultBlockState(),2);

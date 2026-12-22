@@ -43,8 +43,10 @@ public final class RecipeLootGameTests {
         }
         // an alchemist's chest: a charm 60% of the time (0.12 x5)
         helper.assertTrue(withCharm>rolls*0.5&&withCharm<rolls*0.7,"share of chests with a charm: "+withCharm+"/"+rolls);
-        // the first tier is commoner than the third
-        int first=counts.getOrDefault(Primordial.ID+":breaking_edge_charm",0),third=counts.getOrDefault(Primordial.ID+":law_of_gale_charm",0);
+        // the first tier is commoner than the third: the four of each together, as any two alone are often the other way round by chance
+        int first=0,third=0;
+        for(var id:java.util.List.of("breaking_edge_charm","spellbreaker_charm","hundred_forged_charm","crystal_vestment_charm"))first+=counts.getOrDefault(Primordial.ID+":"+id,0);
+        for(var id:java.util.List.of("law_of_gale_charm","law_of_tailwind_charm","unyielding_body_charm","arcane_harmony_charm"))third+=counts.getOrDefault(Primordial.ID+":"+id,0);
         helper.assertTrue(first>third&&third>0,"first tier commoner than the third, and the third still found: "+first+" / "+third);
         // a charm of the nether alone is not found in the overworld's chests
         helper.assertTrue(!counts.containsKey(Primordial.ID+":law_of_arms_charm"),"the nether's law of arms stays in the nether: "+counts.keySet());

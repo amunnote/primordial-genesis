@@ -53,6 +53,7 @@ public final class GuardianLandEffects {
             &&!player.getAbilities().invulnerable&&player.getAirSupply()>0&&WorldConfig.get(WorldConfig.TORTOISE_EXTRA_AIR)>0&&in(player,local.primordial.xuanwu.XuanwuWorldgen.BIOME))
             player.setAirSupply(Math.max(0,player.getAirSupply()-WorldConfig.get(WorldConfig.TORTOISE_EXTRA_AIR)));
         if(player.tickCount%20!=0)return;
+        if(player.tickCount%40==0)LandMonsters.visit(level,player);
         if(in(player,local.primordial.zhuque.ZhuqueWorldgen.BIOME))player.setTicksFrozen(0);
         if(!in(player,QinglongWorldgen.BIOME))return;
         int heal=WorldConfig.get(WorldConfig.DRAGON_HEAL_SECONDS)*20;
