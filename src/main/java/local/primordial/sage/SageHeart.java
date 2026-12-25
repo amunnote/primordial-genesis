@@ -170,6 +170,17 @@ public final class SageHeart {
     public static int levelLimit(Player player) {
         return (int)Math.max(0,Math.min(Integer.MAX_VALUE,player.getAttributeValue(Attributes.LUCK)*GiftConfig.get(GiftConfig.LEVELS_PER_LUCK)));
     }
+    /**
+     * The most health the hearts on screen may show (no limit without the gift): never past max health, nor past what
+     * the third curse allows while it holds - as the server's config has it, and unless Pride's absolution lifts it.
+     */
+    public static float shownHealthCeiling(Player player) {
+        if(!active(player)||Protection.active(player))return Float.MAX_VALUE;
+        double ceiling=player.getMaxHealth();
+        if(GiftConfig.get(GiftConfig.HEALTH_CAP)&&GiftConfig.get(GiftConfig.LEVEL_CAP)&&!SinAbsolutions.wears(player,local.primordial.affix.BossAffix.PRIDE))
+            ceiling=Math.min(ceiling,Math.max(1,levelLimit(player)*GiftConfig.get(GiftConfig.HEALTH_PER_LEVEL)));
+        return (float)ceiling;
+    }
     public static int experienceAt(int level) {
         double value=level<=16?(double)level*level+6D*level:level<=31?2.5D*level*level-40.5D*level+360:4.5D*level*level-162.5D*level+2220;
         return (int)Math.min(Integer.MAX_VALUE,Math.max(0,value));

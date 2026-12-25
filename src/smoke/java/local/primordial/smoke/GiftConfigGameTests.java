@@ -107,9 +107,21 @@ public final class GiftConfigGameTests {
             player.getFoodData().setFoodLevel(3);SageHeart.maintain(player);
             helper.assertTrue(player.getFoodData().getFoodLevel()==3,"hunger works when the first curse is off");
             helper.assertTrue(!SageHeart.hungerLocked(player)&&!SageText.curseOn(1),"and it says so");
+            // the game's own upkeep runs again: effort costs food, a full stomach heals, and one cannot eat past full
+            var food=player.getFoodData();
+            food.setFoodLevel(20);food.setSaturation(0);food.setExhaustion(4.5F);food.tick(player);SageHeart.maintain(player);
+            helper.assertTrue(food.getFoodLevel()==19,"effort costs food: "+food.getFoodLevel());
+            food.setFoodLevel(20);food.setSaturation(0);
+            helper.assertTrue(!player.canEat(false),"full: nothing more to eat");
+            player.setHealth(1);float before=player.getHealth();
+            with(GiftConfig.HEALTH_CAP,false,()->{SageHeart.maintain(player);for(int i=0;i<90;i++)food.tick(player);});
+            helper.assertTrue(player.getHealth()>before,"natural healing is back: "+player.getHealth());
         });
         player.getFoodData().setFoodLevel(3);SageHeart.maintain(player);
         helper.assertTrue(player.getFoodData().getFoodLevel()==20,"held full by default");
+        helper.assertTrue(SageHeart.hungerLocked(player)&&player.canEat(false),"locked by default: no bar, and food can always be eaten");
+        player.getFoodData().setExhaustion(4.5F);player.getFoodData().tick(player);
+        helper.assertTrue(player.getFoodData().getFoodLevel()==20,"effort costs nothing by default");
         with(GiftConfig.BENEFICIAL_DURATION,1D,()->with(GiftConfig.HARMFUL_DURATION,3D,()->{
             var speed=SageHeart.effect(player,new MobEffectInstance(MobEffects.MOVEMENT_SPEED,200));
             var poison=SageHeart.effect(player,new MobEffectInstance(MobEffects.POISON,200));
@@ -118,6 +130,21 @@ public final class GiftConfigGameTests {
         }));
         with(GiftConfig.BENEFICIAL_DURATION,1D,()->with(GiftConfig.HARMFUL_DURATION,1D,()->
             helper.assertTrue(!SageText.curseOn(2),"durations x1 is no curse")));
+        helper.succeed();
+    }
+
+    /** the hearts on screen stop where the third curse does, and only while it holds */
+    @GameTest(template="empty") public static void heartsShownFollowTheCurse(GameTestHelper helper) {
+        var bare=helper.makeMockPlayer();
+        helper.assertTrue(SageHeart.shownHealthCeiling(bare)==Float.MAX_VALUE,"no limit without the gift");
+        var player=wearer(helper);
+        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400);
+        int luck=(int)player.getAttributeValue(Attributes.LUCK);
+        helper.assertTrue(SageHeart.shownHealthCeiling(player)==luck,"by default never past the luck: "+SageHeart.shownHealthCeiling(player)+" luck "+luck);
+        with(GiftConfig.HEALTH_PER_LEVEL,4D,()->helper.assertTrue(SageHeart.shownHealthCeiling(player)==luck*4,"4 health a level: "+SageHeart.shownHealthCeiling(player)));
+        with(GiftConfig.LEVELS_PER_LUCK,3D,()->helper.assertTrue(SageHeart.shownHealthCeiling(player)==luck*3,"3 levels a point of luck: "+SageHeart.shownHealthCeiling(player)));
+        with(GiftConfig.HEALTH_CAP,false,()->helper.assertTrue(SageHeart.shownHealthCeiling(player)==400,"no health cap: all of it shows"));
+        with(GiftConfig.LEVEL_CAP,false,()->helper.assertTrue(SageHeart.shownHealthCeiling(player)==400,"levels unbounded: max health alone decides"));
         helper.succeed();
     }
 

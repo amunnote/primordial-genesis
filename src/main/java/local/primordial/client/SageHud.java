@@ -29,10 +29,11 @@ public final class SageHud {
         }
     }
     public static float healthSlots(float requested,net.minecraft.world.entity.player.Player player) {
-        if(player==null||!SageHeart.active(player)||local.primordial.effect.Protection.active(player))return requested;
-        return Math.min(requested,Math.min(player.getMaxHealth(),(float)Math.max(1,player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.LUCK))));
+        return player==null?requested:Math.min(requested,SageHeart.shownHealthCeiling(player));
     }
     @SubscribeEvent public static void hunger(RenderGuiOverlayEvent.Pre event) {
-        if(event.getOverlay().id().equals(VanillaGuiOverlay.FOOD_LEVEL.id())&&SageHeart.active(Minecraft.getInstance().player))event.setCanceled(true);
+        // only while the first curse holds hunger full: with it off in the config, the wearer needs the bar
+        var player=Minecraft.getInstance().player;
+        if(event.getOverlay().id().equals(VanillaGuiOverlay.FOOD_LEVEL.id())&&player!=null&&SageHeart.hungerLocked(player))event.setCanceled(true);
     }
 }
