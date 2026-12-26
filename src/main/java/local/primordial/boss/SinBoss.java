@@ -138,8 +138,6 @@ public abstract class SinBoss extends Monster implements GeoEntity, SinEntity {
     public List<ArcaneSkill> skills() {return skills;}
     public void setHome(BlockPos pos) {home=pos;}
     /** wake it now (as a nearby player or a blow does) */
-    /** a stand-in drawn on the client (a boss bar's portrait): awake, so it shows its waking pose */
-    public void portrait() {entityData.set(DORMANT,false);}
     public void wake() {
         if(!dormant()||!(level() instanceof ServerLevel level))return;
         entityData.set(DORMANT,false);

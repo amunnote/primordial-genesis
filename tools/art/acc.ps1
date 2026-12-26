@@ -1,18 +1,49 @@
-﻿param([string]$OutDir,[string]$Sheet,[string]$Compare)
-Add-Type -AssemblyName System.Drawing
-$here=Split-Path -Parent $MyInvocation.MyCommand.Path
-$strip={param($f)(Get-Content "$here\$f" -Raw) -replace '(?m)^using [^;]+;\r?\n',''}
-$src=(Get-Content "$here\charms.cs" -Raw)+"`n"+(& $strip 'charm_designs.cs')+"`n"+(& $strip 'acc_designs.cs')
-if(-not ('Designs' -as [type])){Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition $src -Language CSharp}
-$names='amplify','armor_pierce','befuddlement','blood_pact','causality','curse','damage_cap','desaturation','enlightenment','growth','healing','magic','magic_resistance','malice','mastery','physical_resistance','reflection','regeneration','resistance','ruin','seal','shared','shatter','slowness','space','split','strength','summon','thunder','time','undying','void'|%{"${_}_accessory"}
-$frames=8
-if($OutDir){foreach($n in $names){$b=New-Object System.Drawing.Bitmap -ArgumentList 16,([int](16*$frames));for($f=0;$f -lt $frames;$f++){$fr=[Designs]::Draw($n,$f/$frames).Bmp();for($x=0;$x -lt 16;$x++){for($y=0;$y -lt 16;$y++){$b.SetPixel($x,$y+16*$f,$fr.GetPixel($x,$y))}}};$b.Save("$OutDir\$n.png",[Drawing.Imaging.ImageFormat]::Png);[IO.File]::WriteAllText("$OutDir\$n.png.mcmeta",'{"animation":{"frametime":3}}',(New-Object Text.UTF8Encoding $false))}}
-if($Sheet){$s=7;$cell=16*$s+6;$cols=16
-  $canvas=New-Object System.Drawing.Bitmap -ArgumentList ([int]($cols*$cell)),([int](5*$cell));$g=[Drawing.Graphics]::FromImage($canvas);$g.Clear([Drawing.Color]::FromArgb(58,58,64));$g.InterpolationMode='NearestNeighbor';$g.PixelOffsetMode='Half'
-  $i=0;foreach($n in $names){$g.DrawImage([Designs]::Draw($n,0).Bmp(),($i%$cols)*$cell,[Math]::Floor($i/$cols)*$cell,16*$s,16*$s);$i++}
-  # a second frame of each, to see them move
-  $i=0;foreach($n in $names){$g.DrawImage([Designs]::Draw($n,0.5).Bmp(),($i%$cols)*$cell,(2+[Math]::Floor($i/$cols))*$cell+10,16*$s,16*$s);$i++}
-  # charms beside accessories, as they would sit together
-  $j=0;foreach($n in 'basic_charm','breaking_edge_charm','law_of_arms_charm','unbreakable_charm','armor_pierce_accessory','blood_pact_accessory','thunder_accessory','time_accessory'){$g.DrawImage([Designs]::Draw($n,0).Bmp(),$j*$cell,4*$cell+20,16*$s,16*$s);$j++}
-  $canvas.Save($Sheet)}
-"done"
+# The tracked strips are the source art. Export copies only, never regenerate from the legacy C# designs.
+param(
+    [string]$OutDir,
+    [string]$Sheet,
+    [ValidateRange(0, 7)][int]$Frame = 0
+)
+$ErrorActionPreference = 'Stop'
+$items = (Get-Item -LiteralPath (Join-Path $PSScriptRoot '..\..\src\main\resources\assets\primordial\textures\item')).FullName
+$icons = @(Get-ChildItem -LiteralPath $items -Filter '*_accessory.png' -File | Sort-Object Name)
+if (!$icons.Count) { throw "No accessory strips in $items" }
+
+if ($Sheet) {
+    Add-Type -AssemblyName System.Drawing
+    $path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Sheet)
+    if ([IO.Path]::GetDirectoryName($path) -eq $items) { throw 'Save the preview outside the item textures directory.' }
+    $cols = 8
+    $cell = 100
+    $rows = [int][Math]::Ceiling($icons.Count / $cols)
+    $canvas = [Drawing.Bitmap]::new($cols * $cell, $rows * $cell)
+    $g = [Drawing.Graphics]::FromImage($canvas)
+    try {
+        $g.Clear([Drawing.Color]::FromArgb(21, 25, 34))
+        $g.InterpolationMode = 'NearestNeighbor'
+        $g.PixelOffsetMode = 'Half'
+        for ($i = 0; $i -lt $icons.Count; $i++) {
+            $image = [Drawing.Image]::FromFile($icons[$i].FullName)
+            try {
+                if ($image.Width -ne 16 -or $image.Height -ne 128) { throw "Expected 16x128: $($icons[$i].Name)" }
+                $x = ($i % $cols) * $cell + 2
+                $y = [int][Math]::Floor($i / $cols) * $cell + 2
+                $rect = [Drawing.Rectangle]::new($x, $y, 96, 96)
+                $g.DrawImage($image, $rect, 0, (16 * $Frame), 16, 16, [Drawing.GraphicsUnit]::Pixel)
+            } finally { $image.Dispose() }
+        }
+        $canvas.Save($path, [Drawing.Imaging.ImageFormat]::Png)
+    } finally {
+        $g.Dispose()
+        $canvas.Dispose()
+    }
+}
+
+if ($OutDir) {
+    $target = (New-Item -Path $OutDir -ItemType Directory -Force).FullName.TrimEnd('\','/')
+    if ($target -ne $items) {
+        foreach ($icon in $icons) {
+            Copy-Item -LiteralPath $icon.FullName, "$($icon.FullName).mcmeta" -Destination $target
+        }
+    }
+}

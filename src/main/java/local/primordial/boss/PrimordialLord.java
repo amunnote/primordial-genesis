@@ -44,7 +44,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 原初之主 · 裁定者 — the Primordial Lord, the Ruler: what the seven sins were before they were seven. A silver-white,
- * gold-trimmed knight four blocks tall with a halo of seven coloured shards at its back, sleeping on the dais of the
+ * gold-trimmed knight four blocks tall with a halo of seven coloured gems at its back, sleeping on the dais of the
  * Primordial Temple. It bears 【原初】 Primordial: every ordinary affix and every sin at once (see {@link AffixState}).
  * <ol>
  * <li><b>原初显现</b> (to 60%): 裁定之剑 a three-blow sword combo; 原初法阵 a circle at its feet that bursts after two

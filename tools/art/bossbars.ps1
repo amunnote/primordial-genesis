@@ -1,17 +1,46 @@
-param([string]$OutDir,[string]$Sheet)
-Add-Type -AssemblyName System.Drawing
-$here=Split-Path -Parent $MyInvocation.MyCommand.Path
-if(-not ('BossBars' -as [type])){Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition (Get-Content "$here\bossbars.cs" -Raw) -Language CSharp}
-if($OutDir){New-Item -ItemType Directory -Force $OutDir | Out-Null
-  foreach($t in [BossBars]::Themes){[BossBars]::Sheet($t).Save("$OutDir\$($t.Id).png",[Drawing.Imaging.ImageFormat]::Png)}}
-if($Sheet){
-  # each bar as the game draws it (client/BossBars) at GUI scale 3, its portrait ring empty (the game draws the boss in it)
-  $s=3;$rowH=40;$canvas=New-Object System.Drawing.Bitmap -ArgumentList (240*$s),([int]([BossBars]::Themes.Count*$rowH*$s+12))
-  $g=[Drawing.Graphics]::FromImage($canvas);$g.Clear([Drawing.Color]::FromArgb(110,150,200));$g.InterpolationMode='NearestNeighbor';$g.PixelOffsetMode='Half'
-  function D($b,$gx,$gy,$u,$v,$w,$h){$g.DrawImage($b,(New-Object Drawing.Rectangle ($gx*$s),($gy*$s),($w*$s),($h*$s)),(New-Object Drawing.Rectangle $u,$v,$w,$h),'Pixel')}
-  $i=0;foreach($t in [BossBars]::Themes){$b=[BossBars]::Sheet($t);$x=29;$y=$i*$rowH+27
-    D $b ($x-21) ($y-11) 0 0 224 26; D $b $x $y 0 34 182 5; D $b $x $y 0 28 127 5
-    D $b ($x+78) ($y-26) 28 40 26 26; D $b ($x+78) ($y-26) 0 40 26 26
-    $i++}
-  $canvas.Save($Sheet)}
-"done"
+# The shipped PNGs are the original art. Do not regenerate them from the old portrait designs.
+param([string]$OutDir, [string]$Sheet)
+$ErrorActionPreference = 'Stop'
+$source = (Get-Item -LiteralPath (Join-Path $PSScriptRoot '..\..\src\main\resources\assets\primordial\textures\gui\bossbar')).FullName
+$bars = @(Get-ChildItem -LiteralPath $source -File -Filter '*.png' | Sort-Object Name)
+if (!$bars.Count) { throw "No boss bars in $source" }
+
+if ($Sheet) {
+    Add-Type -AssemblyName System.Drawing
+    $path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Sheet)
+    if ([IO.Path]::GetDirectoryName($path) -eq $source) { throw 'Save the preview outside the boss bar textures directory.' }
+    # Each logical pixel occupies 4x4 texels. Preview at native texture resolution.
+    $scale = 4
+    $rowHeight = 34 * $scale
+    $canvas = [Drawing.Bitmap]::new((256 * $scale), ($bars.Count * $rowHeight))
+    $g = [Drawing.Graphics]::FromImage($canvas)
+    try {
+        $g.Clear([Drawing.Color]::FromArgb(15, 19, 29))
+        $g.InterpolationMode = 'NearestNeighbor'
+        $g.PixelOffsetMode = 'Half'
+        for ($i = 0; $i -lt $bars.Count; $i++) {
+            $image = [Drawing.Image]::FromFile($bars[$i].FullName)
+            try {
+                if ($image.Width -ne 1024 -or $image.Height -ne 256) { throw "Expected 1024x256: $($bars[$i].Name)" }
+                $y = $i * $rowHeight
+                # Empty track, 70% fill, then the transparent frame.
+                foreach ($layer in @(@(37,14,44,182,6), @(37,14,36,127,6), @(0,0,0,256,34))) {
+                    $x, $dy, $v, $w, $h = $layer
+                    $rect = [Drawing.Rectangle]::new(($x*$scale), ($y+$dy*$scale), ($w*$scale), ($h*$scale))
+                    $g.DrawImage($image, $rect, 0, ($v*$scale), $rect.Width, $rect.Height, [Drawing.GraphicsUnit]::Pixel)
+                }
+            } finally { $image.Dispose() }
+        }
+        $canvas.Save($path, [Drawing.Imaging.ImageFormat]::Png)
+    } finally {
+        $g.Dispose()
+        $canvas.Dispose()
+    }
+}
+
+if ($OutDir) {
+    $target = (New-Item -Path $OutDir -ItemType Directory -Force).FullName.TrimEnd('\','/')
+    if ($target -ne $source) {
+        Copy-Item -LiteralPath $bars.FullName -Destination $target
+    }
+}

@@ -7,10 +7,11 @@ import java.util.*;
 import javax.imageio.ImageIO;
 
 /**
- * The seven Sin Lords, and their weapons and Greed's mount as models of their own
+ * The seven Sin Lords, the Primordial Lord, and the seven's weapons and Greed's mount as models of their own
  * (client/LordAttachments draws them at the weapon, hand, halo and mount bones). Box-UV textures with glow masks, molang
  * animations and stone statue textures. From the repository root, run
  * java "-Dfile.encoding=UTF-8" tools/art/SinLords.java src/main/resources/assets/primordial
+ * and add model names (primordial_lord, pride_lord...) to make only those.
  *
  * Bedrock conventions as GeckoLib shows them: the model faces -z, its right side is -x. Rotation x: positive tilts an
  * upright part forward and swings a hanging limb back. Rotation z: positive raises a limb sticking out to the right (-x).
@@ -104,6 +105,40 @@ public class SinLords {
         int colon=style.indexOf(':');String kind=colon<0?style:style.substring(0,colon);int k=colon<0?0:hex(style.substring(colon+1));
         switch(kind){
             case "butterfly":return butterfly((k&2)!=0,(k&1)!=0,face,x,y,w);
+            // White plate: bright above, cool lavender below, a lit left edge; k is its white.
+            case "pearl":{
+                double t=(y+0.5)/h;
+                int c=mix(mix(k,0xFFFFFF,0.55),mix(k,0x7C7FA8,0.52),t*t*0.55+t*0.45);
+                if(!side)return jitter(edge?mix(k,0xC9A552,0.35):mix(k,0xFFFFFF,0.3),3,n);
+                if(y==0)c=0xFFFFFF;else if(y==h-1)c=mix(k,0x5A5C86,0.62);
+                else if(x==0)c=mix(c,0xFFFFFF,0.55);else if(x==w-1)c=mix(c,0x6A6C98,0.4);
+                else if((x+y/2)%6==1)c=mix(c,0xFFFFFF,0.35);
+                return jitter(c,3,n);}
+            // Pale gold without the dark lower lip of "gilt": champagne above, amber below.
+            case "aurum":{
+                double t=(y+0.5)/h;int c=mix(0xF6CE74,0xC98B32,t);
+                if(y==0)c=0xFFF1BE;else if(y==h-1&&h>2)c=0xB07628;
+                else if(x==0)c=mix(c,0xFFF1BE,0.45);else if(x==w-1&&w>2)c=mix(c,0x8A5520,0.35);
+                else if((x+y)%5==0)c=mix(c,0xFFF6D2,0.5);
+                return jitter(c,3,n);}
+            // The sky before there was light to name it: deep indigo, a drift of violet, stars.
+            case "night":{
+                double drift=Math.sin(x*0.55+y*0.21)+Math.sin(y*0.33-x*0.18);
+                int c=mix(0x0E0F2A,0x3A2A6E,Math.max(0,drift)*0.42);
+                c=mix(c,0x1C3A78,Math.max(0,-drift)*0.30);
+                int s=Math.floorMod(n>>4,37);
+                if(side&&w>3&&s==0)return 0xFFFFFF|GLOW;
+                if(side&&w>3&&s==1)return 0x9FC4FF|GLOW;
+                if(side&&w>3&&s==2)return mix(c,0xC8B0FF,0.45);
+                return jitter(edge&&!side?shade(c,0.8):c,3,n);}
+            // A feather of light: white-gold along its quill, fading to lavender at its edges.
+            case "plume":{
+                int dx=Math.min(x,w-1-x);double t=(y+0.5)/h;
+                int c=mix(0xFFFFFF,0xB9B4E4,t*0.7);
+                if(w>2&&x==w/2)return mix(0xFFF6CC,0xF2C860,t)|GLOW;
+                if(dx==0)c=mix(c,0x8E8ABF,0.35);
+                if(side&&(y+(x<w/2?x:w-1-x))%4==3)c=mix(c,0x8280B4,0.4);
+                return jitter(c,3,n);}
             // Faceted metal with a dark joint at the bottom, warm rim and diagonal reflection.
             case "enamel":{
                 int dx=Math.min(x,w-1-x),dy=Math.min(y,h-1-y);
@@ -1407,6 +1442,280 @@ public class SinLords {
         return m;
     }
 
+    // ================================================================== 原初之主 · 裁定者
+    /**
+     * What the seven were before they were seven: a white knight in gold over midnight, a crown and a double halo set with a
+     * gem for each sin, a cloak of the first night sky, six wings of light that hang folded until it casts. Its sword and the
+     * light in its left hand are bones of its own ("sword", "orb"); "halo" is hidden once broken (client/SinBossClient), and
+     * the wings are left. The clips and the bones they share keep the names PrimordialLord and its renderer use.
+     */
+    static final class Primordial {
+        // the seven, in the order they circle its halo: pride greed sloth envy wrath gluttony lust
+        static final int[] SINS={0xFFDF7E,0xF5A623,0x9294BA,0x43C982,0xE63248,0xBA9162,0xF66ABC};
+        static final String P="pearl:EEF0FA",G="aurum",U="enamel:2C2B4C",N="night",V="void",L="opal:FFF3C4";
+        static String gem(int i){return "opal:"+String.format("%06X",SINS[Math.floorMod(i,7)]);}
+        static int glow(int c){return c|GLOW;}
+        /** a gold edge round a plate's faces */
+        static void edge(Model m,Cube c,String... faces){for(String f:faces){int[] r=c.face(f);int w=r[2],h=r[3];
+            m.deco(c,f,0,0,w,1,0xF7D681,false);m.deco(c,f,0,h-1,w,1,0xA8762A,false);if(h>2){m.deco(c,f,0,1,1,h-2,0xE2B24C,false);m.deco(c,f,w-1,1,1,h-2,0xB98532,false);}}}
+
+        static Model lord(){
+            Model m=new Model("primordial_lord",128);
+            int[] g={0x15152F,0x8A5C1E,0xD9A23C,0xFFE59A,0xFFF6D0|GLOW,0xFFFFFF|GLOW,0xB9BCDA,0xFFFFFF};
+            m.bone("root",null,0,0,0);
+            // ---------------------------------------------------------------- legs
+            for(int s:new int[]{-1,1}){
+                String n=s<0?"right":"left";double x=3.4*s;
+                Bone thigh=m.bone(n+"_thigh","root",3.2*s,38,0);
+                thigh.c(x-2,23,-2,4,15,4,U);
+                Cube cuisse=thigh.c(x-2.5,26,-3,5,10,4,P);edge(m,cuisse,"north");
+                motif(m,cuisse,"north",2,2,g,"3","2");
+                Cube side=thigh.c(x+s*2.2-1,25,-2.5,2,11,5,P).turn(x+s*2.2,36,0,0,0,-s*4);trim(m,side,8,0xA8762A,0xF7D681);
+                Bone shin=m.bone(n+"_shin",n+"_thigh",3.2*s,23,0);
+                shin.c(x-1.5,4,-1.5,3,18,4,U);
+                Cube greave=shin.c(x-2.5,8,-3,5,12,5,P);
+                edge(m,greave,"north");motif(m,greave,"north",2,1,g,"3","3","3","2","2","2","2","1","1");
+                m.band(greave,10,1,0xD9A23C,false);
+                shin.c(x-3,5,-3.3,6,3,6,G).inflate(.02);                                    // the ankle
+                Cube knee=shin.c(x-2,20,-4.2,4,4,3,G).turn(x,22,-3,0,0,45);
+                front(m,knee,g,"3222","2442","2442","2221");
+                shin.c(x-1,23.6,-4.4,2,5,1,P).inflate(.05).turn(x,23.6,-4,-9,0,0);            // the poleyn's horn
+                Cube wing=shin.c(x+s*3.4-.5,6,-1,1,8,4,P).turn(x+s*3.2,6,0,-14,0,s*15);       // winged ankles
+                m.band(wing,7,1,0xE2B24C,false);
+                shin.c(x+s*3.9-.5,6,2,1,5,3,G).inflate(-.03).turn(x+s*3.4,6,2,-26,0,s*19);
+                Cube foot=shin.c(x-2.5,0,-4,5,5,7,P);m.band(foot,4,1,0xD9A23C,false);
+                shin.c(x-2,0,-6.6,4,3,3,P).inflate(.03);shin.c(x-1.5,0,-8.4,3,2,2,G);
+                shin.c(x-.5,1,2.5,1,2,3,G).turn(x,2,3,16,0,0);
+            }
+            // ---------------------------------------------------------------- hips, faulds, tabard
+            Bone hips=m.bone("hips","root",0,38,0);
+            hips.c(-5,34,-2.8,10,6,6,U);
+            Cube belt=hips.c(-6,38,-3.6,12,3,7,G);front(m,belt,g,"322212212223","211233332112","121111111121");
+            Cube buckle=hips.c(-2,37.4,-4.7,4,4,1,L).turn(0,39.4,-4.2,0,0,45);
+            hips.c(-2.5,36.9,-4.4,5,5,1,G).turn(0,39.4,-4.2,0,0,45);
+            for(int s:new int[]{-1,1}){
+                Cube f0=hips.c(s*4.4-2,30,-4.1,4,9,1,P).turn(s*4.4,39,-3.6,7,0,-s*7);edge(m,f0,"north","south");motif(m,f0,"north",0,2,g,".33.","2332",".22.",".11.");
+                Cube f1=hips.c(s*6.3-1,31,-3.5,2,9,7,P).turn(s*6,39,0,0,0,-s*15);m.band(f1,8,1,0xD9A23C,false);m.band(f1,3,1,0xD9A23C,false);
+                Cube f2=hips.c(s*7.4-1,25.5,-3,1,7,6,P).turn(s*6,39,0,0,0,-s*17);m.band(f2,6,1,0xD9A23C,false);m.deco(f2,s<0?"east":"west",2,2,2,2,SINS[s<0?4:3],true);
+            }
+            Bone tabard=m.bone("tabard","hips",0,37,-3.6);
+            Cube cloth=tabard.c(-3,15,-5,6,22,1,N);
+            for(String f:List.of("north","south")){m.deco(cloth,f,0,0,1,22,0xE2B24C,false);m.deco(cloth,f,5,0,1,22,0xB98532,false);m.deco(cloth,f,0,20,6,1,0xF7D681,false);m.deco(cloth,f,0,21,6,1,0x8A5C1E,false);
+                for(int i=0;i<7;i++){int c=SINS[i];m.deco(cloth,f,2,3+i*2+(i>3?1:0),2,1,c,true);}}      // the seven, one under another
+            tabard.c(-1.5,12.6,-5,3,3,1,G).turn(0,14.1,-4.5,0,0,45);
+            // ---------------------------------------------------------------- body
+            Bone body=m.bone("body","hips",0,41,0);
+            body.c(-4,40.5,-2.6,8,7,5,U);
+            for(int i=0;i<3;i++){Cube lame=body.c(-4.5+(2-i)*.5,41+i*2,-3.4-i*.25,8+i,2,2,P).inflate(-.02*i);m.band(lame,1,1,0xD9A23C,false);}
+            body.c(-6,46,-2.5,12,11,6,U);
+            Cube chest=body.c(-6.5,47,-4.4,13,10,4,P);
+            edge(m,chest,"north");
+            motif(m,chest,"north",0,1,g,
+                ".33.......33.",
+                ".2233...3322.",
+                "...223.322...",
+                ".....2.2.....",
+                "...2.....2...",
+                "..12.....21..",
+                ".11.......11.",
+                "1...........1");
+            body.c(-5,45.4,-5,10,3,3,P).inflate(-.03);
+            for(int s:new int[]{-1,1}){                                                             // the breast's two raised plates
+                Cube pec=body.c(s*3.4-3,50,-5.4,6,6,2,P).turn(s*3.4,53,-4.6,0,s*9,-s*8);
+                m.deco(pec,"north",0,5,6,1,0xD9A23C,false);m.deco(pec,"north",s<0?0:5,0,1,5,0xE2B24C,false);
+                body.c(s*4-3.5,56,-4.6,6,1,2,G).inflate(.06).turn(s*3.5,56.5,-4,0,0,s*9);
+                body.c(s*6.1-.5,46,-3,1,8,6,G).inflate(-.05);
+            }
+            // its heart: all seven in one light
+            body.c(-3,48.5,-6.2,6,6,1,G).turn(0,51.5,-5.7,0,0,45);
+            Cube heart=body.c(-2,49.5,-6.9,4,4,1,"glow:FFF6D8").turn(0,51.5,-6.2,0,0,45);
+            front(m,heart,new int[]{glow(0xFFFFFF),glow(0xFFEFB0),glow(0xE8C8FF)},"1001","0000","0000","2001");
+            for(int i=0;i<7;i++){double a=Math.toRadians(-90+(i-3)*360/7.0);double x=Math.cos(a)*4.6,y=51.5+Math.sin(a)*4.6;body.c(x-.5,y-.5,-6.3,1,1,1,"glow:"+String.format("%06X",SINS[i])).turn(x,y,-5.8,0,0,45);}
+            // gorget and the high collar behind the head
+            Cube gorget=body.c(-4,56,-3.6,8,3,7,G);front(m,gorget,g,"33333333","21122112","12222221");
+            for(int s:new int[]{-1,1}){
+                Cube col=body.c(s*3.6-3,56,3.4,6,9,1,P).turn(s*1,56,3.9,-16,s*10,s*13);edge(m,col,"north","south");
+                Cube wingc=body.c(s*6.8-1.5,56,2,3,7,1,P).turn(s*5.5,56,2.5,-12,s*34,s*28);edge(m,wingc,"north","south");
+            }
+            // ---------------------------------------------------------------- shoulders and arms
+            for(int s:new int[]{-1,1}){
+                String n=s<0?"right":"left";double x=9.5*s;
+                Bone pa=m.bone(n+"_pauldron","body",s*8,55,0);
+                Cube p0=pa.c(s*10.5-5,54.6,-5,10,3,10,P).turn(s*7,56,0,0,0,s*14);m.band(p0,2,1,0xD9A23C,false);m.deco(p0,"up",s<0?0:9,0,1,10,0xE2B24C,false);
+                Cube p1=pa.c(s*11.3-4,52.2,-4.5,8,3,9,P).turn(s*7,56,0,0,0,s*21);m.band(p1,2,1,0xD9A23C,false);
+                Cube p2=pa.c(s*11.6-3,50,-4,6,3,8,P).turn(s*7,56,0,0,0,s*27);m.band(p2,2,1,0xD9A23C,false);
+                pa.c(s*9-1.5,54.4,-6,3,3,1,L).turn(s*9,55.9,-5.5,0,0,45);pa.c(s*9-2,53.9,-5.7,4,4,1,G).turn(s*9,55.9,-5.3,0,0,45);
+                // three feathers of white steel sweeping up off each, broad at the root and drawn to a gold point
+                for(int i=0;i<3;i++){
+                    int low=6-i,high=5-i;double fx=s*(8.6+i*2.4),fy=56.6-i*.8,fz=-1+i*1.5,rx=-16-i*4,rz=s*(18+i*18);
+                    pa.c(fx-1.5,fy-1,fz-1,3,2,3,G).inflate(-.1).turn(fx,fy,fz,rx,0,rz);
+                    Cube a=pa.c(fx-1.5,fy+1,fz-.5,3,low,2,P).inflate(-.02).turn(fx,fy,fz,rx,0,rz);m.deco(a,"north",1,0,1,low,0xF7D681,false);
+                    Cube b=pa.c(fx-1,fy+1+low,fz-.5,2,high,1,P).turn(fx,fy,fz,rx,0,rz);
+                    pa.c(fx-.5,fy+1+low+high,fz-.5,1,2,1,G).turn(fx,fy,fz,rx,0,rz);
+                }
+                Bone arm=m.bone(n+"_arm","body",9*s,55,0);
+                arm.c(x-2,42,-2,4,13,4,U);
+                Cube rer=arm.c(x-2.5,45,-2.5,5,6,5,P);m.band(rer,5,1,0xD9A23C,false);m.band(rer,0,1,0xF7D681,false);
+                arm.c(x-2.5,41,-2.9,5,3,6,G).inflate(-.04);
+                arm.c(x-1,41.5,2.4,2,5,2,P).turn(x,42,2.6,24,0,0);                                  // the elbow's horn
+                Bone fore=m.bone(n+"_forearm",n+"_arm",9.5*s,42,0);
+                fore.c(x-1.5,28,-1.5,3,13,3,U);
+                Cube vam=fore.c(x-2.5,31,-2.5,5,8,5,P);edge(m,vam,"north");m.deco(vam,"north",2,2,1,2,SINS[s<0?0:6],true);
+                Cube cuff=fore.c(x-3,37.4,-3,6,3,6,G);
+                fore.c(x-3,30.4,-3,6,1,6,G);
+                Cube fin=fore.c(x+s*2.9-.5,32,-1.5,1,9,4,P).turn(x+s*2.6,32,0,-12,0,s*16);m.band(fin,0,1,0xF7D681,false);
+                fore.c(x-2,27.6,-2.2,4,3,4,U).inflate(.12);
+                for(int f=0;f<4;f++)fore.c(x-2+f*1.02,26.2,-2.1,1,2,2,U).turn(x,27.6,-1,-18,0,0);
+                fore.c(x-2,29,-2.7,4,1,1,G);
+            }
+            // ---------------------------------------------------------------- the sword of judgement
+            m.bone("sword","right_forearm",-9.5,29.5,0).rot(-50,0,0);
+            Bone sword=m.bone("sword_held","sword",-9.5,29.5,0).rot(0,90,0);                        // held edge forward, built facing us
+            double sx=-9.5;
+            sword.c(sx-1,26,-1,2,9,2,"leather");m.band(sword.cubes.get(0),2,1,0xE2B24C,false);m.band(sword.cubes.get(0),6,1,0xE2B24C,false);
+            sword.c(sx-1.5,35,-1.5,3,3,3,L);sword.c(sx-1,34.4,-1,2,1,2,G).inflate(.3);
+            Cube guard=sword.c(sx-3.5,23.4,-1.5,7,3,3,G);front(m,guard,g,"2233322","1234321",".12221.");motif(m,guard,"south",0,0,g,"2233322","1234321");
+            sword.c(sx-1.5,23,-2.2,3,3,1,L).turn(sx,24.5,-1.7,0,0,45);sword.c(sx-1.5,23,1.2,3,3,1,L).turn(sx,24.5,1.7,0,0,45);
+            for(int s:new int[]{-1,1}){                                                             // the guard is a pair of wings
+                sword.c(sx+s*5.5-2.5,24,-1,5,2,2,P).turn(sx+s*3,25,0,0,0,-s*24);
+                sword.c(sx+s*8-2.5,25,-.5,5,2,1,G).turn(sx+s*6.5,26,0,0,0,-s*50);
+                sword.c(sx+s*4.6-2,22,-.5,4,2,1,G).turn(sx+s*3,23,0,0,0,s*18);
+            }
+            Cube blade=sword.c(sx-2.5,-9,-.5,5,33,1,"blade");
+            Cube ridge=sword.c(sx-1.5,-8,-1,3,32,2,"blade");                                        // thick enough to be seen edge on
+            for(String f:List.of("north","south")){
+                m.deco(blade,f,0,0,1,33,0xFFFFFF,false);m.deco(blade,f,4,0,1,33,0xC4C8E0,false);m.deco(blade,f,1,0,3,33,0xDDE0F0,false);
+                m.deco(ridge,f,0,0,3,32,0xDDE0F0,false);m.deco(ridge,f,1,2,1,30,0xFFF2C0,true);
+                for(int i=0;i<7;i++){int y=3+i*4;m.deco(ridge,f,0,y+1,3,1,shade(SINS[i],1),true);m.deco(ridge,f,1,y,1,3,mix(SINS[i],0xFFFFFF,.45),true);}
+            }
+            for(String f:List.of("east","west")){m.deco(blade,f,0,0,1,33,0xFFF8E4,true);m.deco(ridge,f,0,0,2,32,0xC4C8E0,false);}
+            sword.c(sx-1.5,-12,-.5,3,3,1,"blade").inflate(-.01);sword.c(sx-.5,-15,-.5,1,3,1,"glow:FFF6D8");
+            for(int s:new int[]{-1,1})sword.c(sx+s*2.6-1,18,-.5,2,5,1,G).inflate(.05).turn(sx+s*2.6,23,0,0,0,-s*10);
+            // ---------------------------------------------------------------- the light in its left hand
+            Bone orb=m.bone("orb","left_forearm",9.5,24,-1);
+            orb.c(8,22.5,-2.5,3,3,3,"glow:FFF6D8");orb.c(8.5,23,-2,2,2,2,"glow:FFFFFF").turn(9.5,24,-1,45,45,0);
+            for(int i=0;i<7;i++){double a=Math.PI*2*i/7,x=9.5+Math.sin(a)*3.4,z=-1+Math.cos(a)*3.4;orb.c(x-.5,23.5+(i%2)*.4,z-.5,1,1,1,"glow:"+String.format("%06X",SINS[i])).turn(x,24,z,0,Math.toDegrees(a),0);}
+            // ---------------------------------------------------------------- the cloak: the sky before there was light
+            String parent="body";
+            int[][] cl={{14,57,18},{16,39,18},{18,21,16}};String[] cn={"cape_a","cape_b","cape_c"};
+            for(int i=0;i<3;i++){
+                Bone c=m.bone(cn[i],parent,0,cl[i][1],4.2);parent=cn[i];int w=cl[i][0],h=cl[i][2];
+                Cube q=c.c(-w/2.0,cl[i][1]-h,4.2,w,h,1,N);
+                for(String f:List.of("north","south")){m.deco(q,f,0,0,1,h,0xE2B24C,false);m.deco(q,f,w-1,0,1,h,0xE2B24C,false);
+                    if(i==2){motif(m,q,f,0,h-5,g,"3.......33.......3","23.....3223.....32","223...321123...322","122333221122333221","011111100001111110");}}
+                if(i==0)sun(m,q,7,9);                                                              // the seven round one star
+            }
+            for(int s:new int[]{-1,1}){                                                             // two ribbons of light off the shoulders
+                String n=s<0?"right":"left";
+                Bone r0=m.bone(n+"_ribbon",  "body",s*6.5,56,5);r0.c(s*6.5-1,40,5.3,2,16,1,"cloth:F4F2FF");m.band(r0.cubes.get(0),15,1,0xE2B24C,false);
+                Bone r1=m.bone(n+"_ribbon1",n+"_ribbon",s*6.5,40,5.8);r1.c(s*6.5-1,25,5.3,2,15,1,"cloth:F4F2FF").inflate(-.02);m.band(r1.cubes.get(0),13,1,0xF7D681,false);m.band(r1.cubes.get(0),14,1,0x8A5C1E,false);
+                r1.c(s*6.5-1,23,5.3,2,2,1,G).turn(s*6.5,24,5.8,0,0,45);
+            }
+            // ---------------------------------------------------------------- the helm
+            Bone head=m.bone("head","body",0,58,0);
+            head.c(-2,57,-2,4,3,4,U);
+            head.c(-4,59,-3.6,8,9,8,P);
+            Cube face=head.c(-3,59,-4.3,6,8,1,V);
+            front(m,face,new int[]{glow(0xFFFFFF),glow(0xFFE9A0),glow(0xE0A83C),0x0A0A18},"333333","333333","233332","003300","323323","333333","333333","333333");
+            for(int s:new int[]{-1,1}){
+                Cube cheek=head.c(s*2.6-1.5,58,-5.1,3,4,2,P).turn(s*2.6,61,-4,-4,-s*14,s*6);
+                m.deco(cheek,"north",0,0,3,1,0xF7D681,false);m.deco(cheek,"north",s<0?2:0,1,1,3,0xD9A23C,false);
+                head.c(s*2.3-2.5,65,-5.2,5,2,2,G).inflate(-.02).turn(s*.3,65.4,-4.2,0,-s*10,-s*13);    // a brow in two halves
+                Cube templ=head.c(s*4.1-.5,60,-3.4,1,7,6,P);m.band(templ,6,1,0xD9A23C,false);m.band(templ,0,1,0xF7D681,false);
+                // a swept fin at each temple
+                Cube fin=head.c(s*4.9-.5,61.5,-1.5,1,3,6,P).turn(s*4.6,63,-1.5,30,s*9,0);m.deco(fin,"up",0,0,1,6,0xF7D681,false);
+                head.c(s*4.9-.5,64,-1.2,1,2,4,G).inflate(-.04).turn(s*4.6,64.5,-1.2,40,s*12,0);
+                head.c(s*4.6-1,62.6,-3.2,2,2,2,gem(s<0?4:3)).turn(s*4.6,63.6,-2.2,45,0,0);
+            }
+            head.c(-.5,58.8,-5.7,1,6,1,G);                                                          // the nasal
+            head.c(-1,57.8,-5.4,2,2,2,P);
+            head.c(-4.5,66.6,-4.2,9,2,9,G);
+            head.c(-1.5,66,-5.6,3,3,1,L).turn(0,67.5,-5.1,0,0,45);
+            head.c(-.5,68,-3.6,1,3,7,P).inflate(-.02);
+            // the crown: seven points, a sin's light at each
+            Bone crown=m.bone("crown","head",0,68.5,0);
+            for(int i=0;i<7;i++){                                                                   // pride's at the brow
+                double a=(i-3)*46,r=Math.toRadians(a),x=4.4*Math.sin(r),z=.2-4.4*Math.cos(r);int tall=new int[]{3,4,5,8,5,4,3}[i];int sin=i==3?0:i<3?i+1:i;
+                crown.c(x-1,68,z-.5,2,2,1,G).turn(x,68,z,0,-a,0);
+                Cube spike=crown.c(x-.5,69.5,z-.5,1,tall,1,G).turn(x,69.5,z,Math.cos(r)*9,0,Math.sin(r)*13);
+                crown.c(x-.5,69.5+tall,z-.5,1,i==3?3:2,1,"glow:"+String.format("%06X",SINS[sin])).inflate(.12).turn(x,69.5,z,Math.cos(r)*9,0,Math.sin(r)*13);
+            }
+            // ---------------------------------------------------------------- the halo
+            Bone halo=m.bone("halo","body",0,62,8.5);
+            ring(halo,0,62,8,17,28,4,2,G);
+            for(int i=0;i<7;i++){
+                double a=Math.PI*2*i/7,x=Math.sin(a)*17,y=62+Math.cos(a)*17,d=Math.toDegrees(a);
+                halo.c(x-2.5,y-2.5,8.2,5,5,1,G).inflate(.08).turn(x,y,8.7,0,0,d+45);
+                halo.c(x-1.5,y-1.5,7.4,3,3,3,gem(i)).turn(x,y,8.9,0,0,d+45);
+                double rx=Math.sin(a)*20.5,ry=62+Math.cos(a)*20.5;
+                halo.c(rx-1,ry-.5,8.2,2,4,1,G).inflate(.02).turn(rx,ry,8.7,0,0,d);halo.c(rx-.5,ry+3.5,8.2,1,5,1,"glow:FFF0B8").turn(rx,ry,8.7,0,0,d);
+                for(int k=1;k<3;k++){double b=a+Math.PI*2*k/21,bx=Math.sin(b)*18,by=62+Math.cos(b)*18;halo.c(bx-.5,by,8.2,1,3,1,G).inflate(-.04).turn(bx,by,8.7,0,0,Math.toDegrees(b));}
+            }
+            Bone inner=m.bone("halo_inner","halo",0,62,8.5);
+            ring(inner,0,62,8.1,12.5,21,4,1,"glow:FFF0B8");
+            for(int i=0;i<14;i++){double a=Math.PI*2*i/14,x=Math.sin(a)*13.4,y=62+Math.cos(a)*13.4;inner.c(x-.5,y,8.1,1,i%2==0?3:1,1,P).inflate(-.06).turn(x,y,8.6,0,0,Math.toDegrees(a));}
+            // ---------------------------------------------------------------- six wings of light, hanging folded; its spells open them
+            for(int s:new int[]{-1,1})for(int i=0;i<3;i++){
+                String n=(s<0?"right":"left")+"_wing"+i;double x=s*(4.5+i*.6),y=54-i*2.2,z=6.6+i*1.2;int len=new int[]{17,15,12}[i];
+                Bone w=m.bone(n,"body",x,y,z).rot(0,0,-s*new double[]{74,50,28}[i]);
+                w.c(x-1.5,y-7,z-.5,3,4,1,G).inflate(.06);
+                w.c(x-1,y-6.4,z-1,2,2,2,gem(s<0?i:i+3)).turn(x,y-5.4,z,0,0,45);
+                w.c(x-2.5,y-7-len,z-.5,5,len,1,"plume").inflate(.03);
+                w.c(x-1.5,y-11-len,z-.5,3,4,1,"plume");w.c(x-.5,y-14-len,z-.5,1,3,1,"glow:FFF0B8");
+            }
+            clips(m);
+            return m;
+        }
+        /** a star with seven coloured points about it, on the cloak's back */
+        static void sun(Model m,Cube q,int cx,int cy){
+            for(int x=0;x<14;x++)for(int y=0;y<18;y++){
+                double dx=x+.5-cx,dy=y+.5-cy,r=Math.hypot(dx,dy);
+                if(r<1.2)m.deco(q,"south",x,y,1,1,0xFFFFFF,true);
+                else if(r<2.3)m.deco(q,"south",x,y,1,1,0xFFE59A,true);
+                else if(Math.abs(r-3.6)<.45)m.deco(q,"south",x,y,1,1,0xD9A23C,false);
+            }
+            for(int i=0;i<7;i++){double a=-Math.PI/2+Math.PI*2*i/7;m.deco(q,"south",(int)Math.floor(cx+Math.cos(a)*5.4),(int)Math.floor(cy+Math.sin(a)*5.4),1,1,SINS[i],true);}
+        }
+        // ------------------------------------------------------------------ its movements: the same ten clips, with its new parts
+        /** its wings: how far each opens from rest (degrees), how much they breathe, how fast */
+        static Anim wings(Anim a,double top,double mid,double low,double breath,double speed,double back){
+            double[] o={top,mid,low};for(int s:new int[]{-1,1})for(int i=0;i<3;i++)a.r((s<0?"right":"left")+"_wing"+i,0,s*back,wave(breath,speed,i*35,-s*o[i]));return a;}
+        static Anim cloak(Anim a,double lift,double by,double speed){
+            return a.r("cape_a",wave(by*.6,speed,0,lift),0,0).r("cape_b",wave(by,speed,40,lift*.6),0,0).r("cape_c",wave(by*1.4,speed,80,lift*.6),0,0)
+                .r("right_ribbon",wave(by,speed,20,lift*1.15+4),0,wave(by*.5,speed,0,3)).r("right_ribbon1",wave(by*1.6,speed,70,lift*.6),0,0)
+                .r("left_ribbon",wave(by,speed,50,lift*1.15+4),0,wave(by*.5,speed,30,-3)).r("left_ribbon1",wave(by*1.6,speed,100,lift*.6),0,0);}
+        static void clips(Model m){
+            cloak(wings(m.anim("idle",true,4),0,0,0,2.5,90,0),4,3,90).r("body",wave(1.5,90,0,0),wave(2,45,0,0),0).r("head",wave(2,60,0,0),wave(4,30,0,0),0)
+                .r("tabard",wave(2,90,0,0),0,0).r("halo",0,0,spin(30)).r("halo_inner",0,0,spin(-75)).p("halo",0,wave(.4,90,0,0),0)
+                .p("orb",0,wave(.5,120,0,0),0).r("orb",0,spin(180),0).r("right_arm",0,0,wave(2,90,0,6)).r("left_arm",wave(2,90,180,-14),0,wave(2,90,0,-9))
+                .r("left_forearm",-38,0,0).r("right_forearm",-6,0,0).r("right_thigh",3,0,3).r("left_thigh",-7,0,-3).r("right_shin",2,0,0).r("left_shin",6,0,0);
+            cloak(wings(m.anim("walk",true,1.2),6,6,4,3,300,-8),18,5,600).r("right_thigh",wave(24,300,0,0),0,0).r("left_thigh",wave(24,300,180,0),0,0)
+                .r("right_shin",wave(14,300,90,14),0,0).r("left_shin",wave(14,300,270,14),0,0).r("left_arm",wave(16,300,0,-6),0,-6).r("left_forearm",-30,0,0)
+                .r("right_arm",wave(8,300,180,0),0,8).r("body",4,wave(4,300,0,0),0).r("tabard",wave(10,300,0,-6),0,0).r("halo",0,0,spin(60)).r("halo_inner",0,0,spin(-150));
+            m.anim("attack",false,.5).rk("right_arm",0,0,0,0).rk("right_arm",.15,-130,20,0).rk("right_arm",.3,30,-10,0).rk("right_arm",.5,0,0,0)
+                .rk("body",0,0,0,0).rk("body",.15,-5,20,0).rk("body",.3,12,-25,0).rk("body",.5,0,0,0);
+            wings(m.anim("dormant",true,4),-22,-14,-8,1,45,0).p("root",0,-10,0).r("right_thigh",-80,0,0).r("right_shin",80,0,0).r("left_thigh",-5,0,0).r("left_shin",85,0,0)
+                .r("body",15,0,0).r("head",25,0,0).r("right_arm",-40,0,-10).r("right_forearm",-20,0,0).r("sword",-85,0,0).r("left_arm",-45,0,-25).r("left_forearm",-30,0,0)
+                .r("cape_a",-10,0,0).r("cape_b",6,0,0).r("cape_c",38,0,0).r("right_ribbon",-8,0,0).r("left_ribbon",-8,0,0).r("tabard",-40,0,0)
+                .r("halo",0,0,spin(8)).r("halo_inner",0,0,spin(-16)).s("halo",.85,.85,.85);
+            cloak(wings(m.anim("combo",true,1.1),14,14,10,4,330,-10),16,6,650).rk("right_arm",0,-20,0,20).rk("right_arm",.15,-140,30,0).rk("right_arm",.35,-40,-40,0).rk("right_arm",.55,-140,-30,0)
+                .rk("right_arm",.75,-30,40,0).rk("right_arm",.9,-165,0,0).rk("right_arm",1.1,-10,0,0).rk("body",0,0,0,0).rk("body",.35,10,-25,0).rk("body",.75,10,25,0).rk("body",1.1,18,0,0)
+                .r("halo",0,0,spin(120)).r("halo_inner",0,0,spin(-300));
+            cloak(wings(m.anim("circle",true,1),30,26,20,4,360,-6),14,6,360).rk("right_arm",0,0,0,0).rk("right_arm",.4,-170,0,0).rk("right_arm",.7,-70,0,0).rk("right_arm",1,-60,0,0)
+                .rk("body",0,0,0,0).rk("body",.4,-12,0,0).rk("body",.7,22,0,0).rk("body",1,18,0,0).rk("left_arm",0,0,0,0).rk("left_arm",.4,-160,0,-10).rk("left_arm",.7,-60,0,10).rk("left_arm",1,-50,0,10)
+                .s("halo",1.2,1.2,1.2).r("halo",0,0,spin(180)).r("halo_inner",0,0,spin(-360));
+            cloak(wings(m.anim("borrow",true,1),22,18,12,3,360,0),10,4,360).r("left_arm",-90,0,-10).r("left_forearm",-10,0,0).r("head",-5,0,0).r("body",-4,0,0).s("halo",1.25,1.25,1.25)
+                .r("halo",0,0,spin(400)).r("halo_inner",0,0,spin(-720)).s("orb",2,2,2);
+            cloak(wings(m.anim("ascend",true,2),52,44,34,6,90,-10),26,9,240).p("root",0,wave(1,90,0,0),0).r("right_arm",-15,0,35).r("left_arm",-15,0,-35).r("left_forearm",-10,0,0)
+                .r("right_thigh",8,0,0).r("left_thigh",14,0,0).r("right_shin",18,0,0).r("left_shin",24,0,0).r("tabard",wave(8,240,0,20),0,0).s("halo",1.45,1.45,1.45)
+                .r("halo",0,0,spin(90)).r("halo_inner",0,0,spin(-200)).r("head",-10,0,0);
+            cloak(wings(m.anim("judgement",true,1),46,38,28,5,360,-8),20,7,360).r("left_arm",-170,0,-5).r("right_arm",-30,0,15).r("head",-20,0,0).r("body",-6,0,0).s("orb",2.5,2.5,2.5)
+                .r("halo",0,0,spin(200)).r("halo_inner",0,0,spin(-420));
+            cloak(wings(m.anim("genesis",true,1.5),64,58,50,6,240,-12),30,10,360).r("left_arm",-170,0,-10).r("right_arm",-170,0,10).r("right_forearm",-10,0,0).r("sword",50,0,0).r("head",-25,0,0)
+                .r("body",-10,0,0).s("halo",1.7,1.7,1.7).r("halo",0,0,spin(720)).r("halo_inner",0,0,spin(-1440));
+        }
+    }
+
     // ------------------------------------------------------------------
     static void write(Path assets,Model m) throws Exception {
         Set<String> names=new HashSet<>();
@@ -1425,11 +1734,12 @@ public class SinLords {
         System.out.println("wrote "+m.id+" ("+m.bones.size()+" bones, "+m.cubes()+" cubes, texture "+m.tw+"x"+m.th+(m.anims.isEmpty()?"":", "+m.anims.size()+" animations")+")");
     }
     public static void main(String[] args) throws Exception {
-        if(args.length!=1)throw new IllegalArgumentException("Expected one asset directory, e.g. src/main/resources/assets/primordial");
+        if(args.length<1)throw new IllegalArgumentException("Expected an asset directory, e.g. src/main/resources/assets/primordial, then the models to make (all when none is named)");
+        var only=Set.of(args).size()>1?new HashSet<>(Arrays.asList(args).subList(1,args.length)):Set.<String>of();
         Path assets=Path.of(args[0]);
         for(String sub:List.of("geo","textures","animations"))Files.createDirectories(assets.resolve(sub+"/entity"));
         for(Model m:List.of(pride(),prideBow(),prideBlades(),wrath(),wrathClaw(-1),wrathClaw(1),
                 envy(),envyDagger(),greed(),greedLance(),greedMount(),lust(),lustSceptre(),
-                gluttony(),gluttonyLance(),sloth(),slothSword()))write(assets,m);
+                gluttony(),gluttonyLance(),sloth(),slothSword(),Primordial.lord()))if(only.isEmpty()||only.contains(m.id))write(assets,m);
     }
 }

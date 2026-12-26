@@ -1,151 +1,202 @@
 package local.primordial.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import local.primordial.Primordial;
+import local.primordial.affix.AffixClientConfig;
+import local.primordial.sage.GiftConfig;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Quaternionf;
 
-/**
- * Each boss's own bar, at the game's own pixels: the boss's own things all about it (the Vermilion Bird's flames, the
- * Black Tortoise's waves, Pride's treasury, Gluttony's teeth, Sloth's sword...), its portrait in a ring over the bar's
- * middle (its own model, drawn live), the bar in its colour, a trail where health was just lost, a red pulse once it is enraged, and under it what its fight turns on (MenuDropNetwork
- * BossBarState, from SinBoss.barLook):
- * <ul>
- * <li>pips: the White Tiger's killing intent, Wrath's rage;</li>
- * <li>a meter: the Azure Dragon's wind (or how long it lies spent), the Black Tortoise's cracking shell, the Vermilion
- *     Bird's egg;</li>
- * <li>stages: the First Sage's four, the Primordial Lord's three (and the sin it is borrowing, in its colour);</li>
- * <li>a count: Greed's hoard;</li>
- * <li>a state named: Envy unseen, Lust charming, Gluttony gorging, Sloth dozing.</li>
- * </ul>
- * Sheets: textures/gui/bossbar/&lt;boss&gt;.png (tools/art/bossbars.ps1).
- */
-@Mod.EventBusSubscriber(modid=Primordial.ID,value=Dist.CLIENT)
+/** Decorate only boss UUIDs announced by this mod. Health and the localized name come from vanilla. */
+@Mod.EventBusSubscriber(modid=Primordial.ID, value=Dist.CLIENT)
 public final class BossBars {
-    public record State(String boss,int entity,int flags,int count,float meter,int accent) {
-        public boolean enraged() {return (flags&1)!=0;}
-        boolean a() {return (flags&2)!=0;}
-        boolean b() {return (flags&4)!=0;}
+    public record State(String boss, int entity, int flags, int count, float meter, int accent) {
+        public boolean enraged() { return (flags & 1) != 0; }
+        boolean a() { return (flags & 2) != 0; }
+        boolean b() { return (flags & 4) != 0; }
+        boolean vanished() { return boss.equals("envy_lord") && a(); }
     }
-    /** how each boss is framed in its portrait: the height of its head above its feet and how much of it shows, in blocks; how far it turns */
-    record Framing(float head,float span,float turn) {}
-    // from each model's head bone (its cubes' middle and size, grown by the renderer's model scale), with a quarter more round it
-    private static final Map<String,Framing> FRAMING=Map.ofEntries(
-        Map.entry("pride_lord",new Framing(2.78F,1.17F,25)),Map.entry("wrath_lord",new Framing(3.15F,1.3F,25)),
-        Map.entry("envy_lord",new Framing(1.99F,0.85F,25)),Map.entry("greed_lord",new Framing(2.55F,0.8F,25)),
-        Map.entry("lust_lord",new Framing(1.84F,0.8F,25)),Map.entry("gluttony_lord",new Framing(2.47F,0.85F,25)),
-        Map.entry("sloth_lord",new Framing(2.4F,0.95F,25)),Map.entry("primordial_lord",new Framing(4.06F,1.3F,25)),
-        Map.entry("first_sage",new Framing(2.5F,2.0F,25)),Map.entry("qinglong",new Framing(4.1F,5.2F,0)),
-        Map.entry("baihu",new Framing(4.2F,4.0F,0)),Map.entry("zhuque",new Framing(5.05F,2.9F,20)),
-        Map.entry("xuanwu",new Framing(2.4F,3.2F,0)));
-    private static final Map<UUID,State> STATES=new HashMap<>();
-    /** the health each bar showed a moment ago, falling after it: the trail of what was just lost */
-    private static final Map<UUID,Float> TRAIL=new HashMap<>();
-    /** stand-ins for a boss too far off to be in the client's world, drawn in its portrait */
-    private static final Map<String,LivingEntity> STAND_INS=new HashMap<>();
-    // on screen, at the game's own pixels: the bar 182x5 at (x,y), its surround 224x26 round it, the portrait's ring 26 across over its middle
-    private static final int BAR_W=182,BAR_H=5,ROW=10,TEX_W=256,TEX_H=64,ABOVE=26;
+
+    // All UVs are in logical pixels. The texture has four texels per unit, with no baked-in text.
+    private static final int WIDTH=256, HEIGHT=64, CENTER=128, LEFT=37, TOP=14, BAR=182, DEPTH=6;
+    private record Theme(ResourceLocation texture, int colour) {}
+    private static final Map<String, Theme> THEMES = new java.util.HashMap<>();
+    private static void theme(String name, int colour) {
+        THEMES.put(name, new Theme(ResourceLocation.fromNamespaceAndPath(Primordial.ID,
+                "textures/gui/bossbar/" + name + ".png"), colour));
+    }
+    static {
+        theme("qinglong", 0xD4F3D4);
+        theme("baihu", 0xFFF2D0);
+        theme("zhuque", 0xFFDBBE);
+        theme("xuanwu", 0xCEF4FF);
+        theme("pride_lord", 0xFFF3CC);
+        theme("wrath_lord", 0xFFE1C5);
+        theme("envy_lord", 0xDEFFE2);
+        theme("greed_lord", 0xFFF1CF);
+        theme("lust_lord", 0xFFE1F2);
+        theme("gluttony_lord", 0xFFEBD5);
+        theme("sloth_lord", 0xE8E7FF);
+        theme("first_sage", 0xF3DFFF);
+        theme("primordial_lord", 0xFFF3CD);
+    }
+
+    private static final class Display {
+        State state;
+        double last = Double.NaN;
+        float trail;
+        float follow(float hp, double now) {
+            double elapsed=now-last;
+            // A new encounter, a pause between appearances, or healing starts with a clean bar.
+            if (!(elapsed >= 0 && elapsed < 20) || hp >= trail) trail=hp;
+            else trail=hp+(trail-hp)*(float)Math.exp(-0.18*elapsed);
+            last=now;
+            return trail;
+        }
+    }
+    // Boss removal is a vanilla packet. Bound old entries without keeping references to any world or entity.
+    private static final Map<UUID, Display> BARS = new LinkedHashMap<>(32,0.75F,true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<UUID, Display> entry) { return size()>512; }
+    };
     private BossBars() {}
 
-    public static void update(UUID bar,String boss,int entity,int flags,int count,float meter,int accent) {STATES.put(bar,new State(boss,entity,flags,count,meter,accent));}
-    public static State state(UUID bar) {return STATES.get(bar);}
-    @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut event) {STATES.clear();TRAIL.clear();STAND_INS.clear();local.primordial.sage.GiftConfig.receive(null);}
+    public static void update(UUID id, String boss, int entity, int flags, int count, float meter, int accent) {
+        if (!THEMES.containsKey(boss)) return;
+        Display display=BARS.computeIfAbsent(id, key -> new Display());
+        display.state=new State(boss,entity,flags,count,meter,accent);
+    }
+
+    public static State state(UUID id) {
+        Display display=BARS.get(id);
+        return display==null ? null : display.state;
+    }
+
+    @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut event) {
+        BARS.clear();
+        GiftConfig.receive(null);
+    }
 
     @SubscribeEvent public static void draw(CustomizeGuiOverlayEvent.BossEventProgress event) {
-        var bar=event.getBossEvent();var state=STATES.get(bar.getId());
-        if(state==null||!local.primordial.affix.AffixClientConfig.bossBars())return;
+        var bar=event.getBossEvent();
+        Display display=BARS.get(bar.getId());
+        if (display==null || !AffixClientConfig.bossBars()) return;
+        GuiGraphics g=event.getGuiGraphics();
+        Minecraft mc=Minecraft.getInstance();
+        State s=display.state;
+        Theme t=THEMES.get(s.boss());
+        Component label=row(s);
+        double time=mc.level==null ? 0 : mc.level.getGameTime()+(double)mc.getFrameTime();
+        float hp=Mth.clamp(bar.getProgress(),0,1);
+        // The event position is vanilla's 182px bar, nine pixels below its title.
+        // Preserve a gap for the next bar and fit three encounters at the minimum GUI height.
+        float scale=Math.min(1F,Math.min((g.guiWidth()-6)/256F,(g.guiHeight()/3-13)/72F));
+        scale=Math.max(0.5F,scale);
         event.setCanceled(true);
-        var row=row(state);
-        event.setIncrement(ABOVE+24+(row!=null?ROW:0));
-        render(event.getGuiGraphics(),event.getX(),event.getY()+ABOVE-9,bar.getName(),bar.getProgress(),bar.getId(),state,row);
-    }
-
-    static void render(GuiGraphics g,int x,int y,Component name,float progress,UUID id,State state,Component row) {
-        var sheet=new ResourceLocation(Primordial.ID,"textures/gui/bossbar/"+state.boss()+".png");
-        var mc=Minecraft.getInstance();float time=(mc.level!=null?mc.level.getGameTime():0)+mc.getFrameTime();
-        var boss=boss(state);
-        RenderSystem.enableBlend();
-        // the surround, the boss's own things about the bar
-        g.blit(sheet,x-21,y-11,0,0,224,26,TEX_W,TEX_H);
-        // the bar: what is lost, the trail of what was just lost, the health
-        g.blit(sheet,x,y,0,34,BAR_W,BAR_H,TEX_W,TEX_H);
-        progress=Mth.clamp(progress,0,1);
-        float trail=Math.max(progress,TRAIL.getOrDefault(id,progress));
-        trail=progress+(trail-progress)*0.96F;TRAIL.put(id,trail);
-        int filled=Math.round(progress*BAR_W),trailing=Math.round(trail*BAR_W);
-        if(trailing>filled)g.fill(x+filled,y,x+trailing,y+BAR_H,0xC0FFF4E0);
-        float fade=state.boss().equals("envy_lord")&&state.a()?0.35F+0.15F*Mth.sin(time*0.6F):1F;   // Envy unseen: its health hard to read
-        RenderSystem.setShaderColor(1F,1F,1F,fade);
-        if(filled>0)g.blit(sheet,x,y,(int)(time*flow(state.boss()))%32,28,filled,BAR_H,TEX_W,TEX_H);   // its pattern sliding along
-        RenderSystem.setShaderColor(1F,1F,1F,1F);
-        if(filled>4){int sweep=(int)((time*1.6F)%(filled+16))-8;   // a gleam running along it
-            for(int i=0;i<4;i++){int sx=x+sweep+i;if(sx>=x&&sx<x+filled)g.fill(sx,y,sx+1,y+BAR_H,((i==1||i==2?60:30)<<24)|0xFFFFFF);}}
-        if(state.boss().equals("xuanwu")&&state.a())for(int i=0;i<BAR_W;i+=4)g.fill(x+i,y,x+i+1,y+BAR_H,0x7014303C);   // a shell over it while it hides
-        if(state.boss().equals("first_sage")&&state.a()){int a=(int)(90+50*Mth.sin(time*0.3F));g.fill(x,y,x+BAR_W,y+1,(a<<24)|0xF2C94C);g.fill(x,y+BAR_H-1,x+BAR_W,y+BAR_H,(a<<24)|0xF2C94C);}
-        // the portrait over the bar's middle: what lies behind it, the boss itself, its ring
-        float cx=x+BAR_W/2F,cy=y-13;
-        if(state.boss().equals("gluttony_lord")&&state.a()){cx+=Mth.sin(time*2.1F)*1.2F;cy+=Mth.cos(time*2.7F)*1F;}
-        int rx=Math.round(cx-13),ry=Math.round(cy-13);
-        g.blit(sheet,rx,ry,28,40,26,26,TEX_W,TEX_H);
-        if(boss!=null)portrait(g,boss,state.boss(),cx,cy);
-        g.blit(sheet,rx,ry,0,40,26,26,TEX_W,TEX_H);
-        if(state.boss().equals("lust_lord")&&state.a()){RenderSystem.setShaderColor(1F,0.5F,0.8F,0.35F+0.3F*Mth.sin(time*0.5F));g.blit(sheet,rx,ry,0,40,26,26,TEX_W,TEX_H);RenderSystem.setShaderColor(1F,1F,1F,1F);}
-        if(state.boss().equals("sloth_lord")&&state.a()){int bob=(int)(time*0.15F)%3;g.drawString(mc.font,"z",rx+22,ry-4-bob,0xD4D8F4,true);}
-        if(state.accent()!=0)g.fill(rx+8,ry+24,rx+18,ry+25,0xFF000000|state.accent());   // the sin the Primordial Lord is borrowing
-        // enraged: the surround and the ring pulse red
-        if(state.enraged()){
-            RenderSystem.setShaderColor(1F,0.2F,0.15F,0.3F+0.25F*Mth.sin(time*0.25F));
-            g.blit(sheet,x-21,y-11,0,0,224,26,TEX_W,TEX_H);g.blit(sheet,rx,ry,0,40,26,26,TEX_W,TEX_H);
-            RenderSystem.setShaderColor(1F,1F,1F,1F);
+        // Vanilla stops at y >= height/3. Rounding up can hide the third bar at GUI height 240.
+        event.setIncrement(Mth.floor(36*scale));
+        var pose=g.pose();
+        pose.pushPose();
+        try {
+            pose.translate(event.getX()+91, event.getY()-9, 0);
+            pose.scale(scale,scale,1);
+            pose.translate(-CENTER,0,0);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            track(g,t.texture(),s,hp,display.follow(hp,time),time);
+            heading(g,mc.font,t,bar.getName());
+            // Batch the meter segments and diamond pixels into a single GUI draw call.
+            if (label!=null) g.drawManaged(()->status(g,mc.font,t,s,label,time));
+            else if (s.boss().equals("pride_lord")) {
+                g.fill(101,27,155,28,0xFF1C1011);
+                g.fill(101,26,155,27,0xFFFFD66B);
+                emblem(g,t.texture(),CENTER,27,11,10);
+            }
+        } finally {
+            g.setColor(1,1,1,1);
+            pose.popPose();
+            RenderSystem.disableBlend();
         }
-        // the name under it
-        g.drawString(mc.font,name,x+BAR_W/2-mc.font.width(name)/2,y+13,0xFFFFFF,true);
-        // what its fight turns on
-        if(row!=null)gauge(g,x,y+24,state,row,time);
-        RenderSystem.disableBlend();
     }
 
-    /** the boss this bar is for: itself when the client has it, else a stand-in of its kind */
-    static LivingEntity boss(State state) {
-        var level=Minecraft.getInstance().level;if(level==null)return null;
-        if(level.getEntity(state.entity()) instanceof LivingEntity living)return living;
-        var standIn=STAND_INS.get(state.boss());
-        if(standIn!=null&&standIn.level()==level)return standIn;
-        var type=EntityType.byString(Primordial.ID+":"+state.boss()).orElse(null);
-        var entity=type==null?null:type.create(level);
-        if(entity instanceof local.primordial.boss.SinBoss boss)boss.portrait();
-        if(!(entity instanceof LivingEntity living))return null;
-        STAND_INS.put(state.boss(),living);
-        return living;
+    private static void track(GuiGraphics g, ResourceLocation tex, State s, float hp, float trail, double time) {
+        int filled=hp<=0 ? 0 : Mth.clamp(Math.round(hp*BAR),1,BAR);
+        int lost=Math.round(trail*BAR);
+        g.blit(tex,LEFT,TOP,0,44,BAR,DEPTH,WIDTH,HEIGHT);
+        if (lost>filled) g.fill(LEFT+filled,TOP,LEFT+lost,TOP+DEPTH,0xE6FFF0D7);
+        boolean hidden=s.vanished();
+        RenderSystem.enableBlend();
+        if (hidden) g.setColor(1,1,1,0.35F+0.15F*(float)Math.sin(time*0.6));
+        // Oscillate within the sample strip. No discontinuity when an animation wraps.
+        float offset=30+30*(float)Math.sin(time*flow(s.boss())/30);
+        if (filled>0) g.blit(tex,LEFT,TOP,offset,36,filled,DEPTH,WIDTH,HEIGHT);
+        g.setColor(1,1,1,1);
+        if (!hidden && filled>1) {
+            int lead=(int)((time*1.55)%(BAR+38))-7;
+            for(int n=0;n<4;n++){
+                int x=lead+n;
+                if (x>=0 && x<filled) g.fill(LEFT+x,TOP,LEFT+x+1,TOP+DEPTH,n==1?0x4AFFFFFF:0x20FFFFFF);
+            }
+        }
+        if (s.boss().equals("xuanwu") && s.a()) {
+            g.drawManaged(()->{
+                for(int i=0;i<filled;i+=5) g.fill(LEFT+i,TOP,LEFT+i+1,TOP+DEPTH,0x88203C51);
+            });
+        }
+        if (s.boss().equals("first_sage") && s.a()) {
+            int gold=(int)(135+55*Math.sin(time*.3))<<24 | 0xFFD35D;
+            g.fill(LEFT,TOP,LEFT+BAR,TOP+1,gold);
+            g.fill(LEFT,TOP+DEPTH-1,LEFT+BAR,TOP+DEPTH,gold);
+        }
+        RenderSystem.enableBlend();
+        g.blit(tex,0,0,0,0,WIDTH,34,WIDTH,HEIGHT);
+        if (s.enraged()) {
+            g.setColor(1,0.22F,0.15F,0.34F+0.23F*(float)Math.sin(time*0.25));
+            g.blit(tex,0,0,0,0,WIDTH,34,WIDTH,HEIGHT);
+            g.setColor(1,1,1,1);
+        }
     }
-    /** the boss's head in its ring, turned toward the bar, cut to the ring's opening */
-    static void portrait(GuiGraphics g,LivingEntity boss,String id,float cx,float cy) {
-        var framing=FRAMING.getOrDefault(id,new Framing(boss.getBbHeight()*0.85F,boss.getBbHeight()*0.5F,25));
-        int scale=Math.max(1,Math.round(15/framing.span()));
-        g.enableScissor(Math.round(cx)-7,Math.round(cy)-7,Math.round(cx)+7,Math.round(cy)+7);
-        float body=boss.yBodyRot,bodyO=boss.yBodyRotO,yaw=boss.getYRot(),yawO=boss.yRotO,pitch=boss.getXRot(),pitchO=boss.xRotO,head=boss.yHeadRot,headO=boss.yHeadRotO;
-        float facing=180+framing.turn();
-        boss.yBodyRot=facing;boss.yBodyRotO=facing;boss.setYRot(facing);boss.yRotO=facing;boss.setXRot(0);boss.xRotO=0;boss.yHeadRot=facing;boss.yHeadRotO=facing;
-        var pose=new Quaternionf().rotateZ((float)Math.PI);var camera=new Quaternionf().rotateX((float)Math.toRadians(-8));pose.mul(camera);
-        try{InventoryScreen.renderEntityInInventory(g,Math.round(cx),Math.round(cy+framing.head()*scale),scale,pose,camera,boss);}
-        catch(RuntimeException e){/* a boss that will not draw out of its world: the ring stays empty */}
-        finally{boss.yBodyRot=body;boss.yBodyRotO=bodyO;boss.setYRot(yaw);boss.yRotO=yawO;boss.setXRot(pitch);boss.xRotO=pitchO;boss.yHeadRot=head;boss.yHeadRotO=headO;}
-        g.disableScissor();
+
+    private static void heading(GuiGraphics g, Font font, Theme t, Component name) {
+        int max=BAR-8;
+        int size=Math.min(font.width(name),max);
+        if (size+46<=max) {
+            g.blit(t.texture(),CENTER-size/2-23,1,0,52,20,10,WIDTH,HEIGHT);
+            g.blit(t.texture(),CENTER+(size+1)/2+3,1,20,52,20,10,WIDTH,HEIGHT);
+        }
+        text(g,font,name,CENTER,2,max,t.colour());
+    }
+
+    // Keep full translated labels on narrow displays and readable borders over bright skies.
+    private static void text(GuiGraphics g, Font font, Component label, int cx, int y, int width, int rgb) {
+        int measured=font.width(label);
+        float fit=Math.min(1F,(float)width/Math.max(1,measured));
+        var pose=g.pose();
+        pose.pushPose();
+        pose.translate(cx,y,0);
+        pose.scale(fit,1,1);
+        var display=label.copy().withStyle(style->style.withColor(rgb)).getVisualOrderText();
+        font.drawInBatch8xOutline(display,-measured/2,0,0xFF000000|rgb,0xFF100F1C,pose.last().pose(),g.bufferSource(),LightTexture.FULL_BRIGHT);
+        g.flush();
+        pose.popPose();
+        RenderSystem.enableBlend();
+    }
+
+    private static void emblem(GuiGraphics g, ResourceLocation tex, int cx, int cy, int w, int h) {
+        RenderSystem.enableBlend();
+        g.blit(tex,cx-w/2,cy-h/2,w,h,42,51,15,12,WIDTH,HEIGHT);
     }
 
     /** how fast each boss's fill slides along, in the sheet's pixels a tick: fire races, a shell barely moves */
@@ -173,35 +224,88 @@ public final class BossBars {
             default:return null;
         }
     }
-    static void gauge(GuiGraphics g,int x,int y,State state,Component label,float time) {
-        var font=Minecraft.getInstance().font;
-        int colour=switch(state.boss()){
-            case "baihu","wrath_lord"->0xFFE63A2E;case "qinglong"->state.a()?0xFFFFA040:0xFFBFF0FF;case "xuanwu"->state.b()?0xFFFF5040:0xFF9AE8F8;
-            case "zhuque"->0xFFFFC84A;case "greed_lord"->0xFFF5C040;case "first_sage"->0xFFF2C94C;case "primordial_lord"->0xFFFFD860;default->0xFFE0E0E0;};
-        // the label small, three quarters of the game's letters; a gauge three pixels tall beside it
-        float scale=0.75F;int labelW=Math.round(font.width(label)*scale);
-        int gaugeW=switch(state.boss()){case "baihu","wrath_lord","qinglong","xuanwu","zhuque","first_sage","primordial_lord"->90;default->0;};
-        int total=labelW+(gaugeW>0?4+gaugeW:0),lx=x+BAR_W/2-total/2;
-        g.pose().pushPose();g.pose().translate(lx,y,0);g.pose().scale(scale,scale,1);
-        g.drawString(font,label,0,0,colour&0xFFFFFF,true);
-        g.pose().popPose();
-        int gx=lx+labelW+4,gy=y+2;
-        switch(state.boss()){
-            case "baihu","wrath_lord"->{   // pips
-                int max=state.boss().equals("baihu")?(state.enraged()?20:10):20,n=Math.min(max,state.count());
-                int w=Math.max(2,(gaugeW-(max-1))/max);
-                boolean flash=state.boss().equals("baihu")&&state.a()&&((int)(time*0.4F)&1)==0;
-                for(int i=0;i<max;i++){int px=gx+i*(w+1);g.fill(px,gy-1,px+w,gy+3,0xFF000000);g.fill(px,gy-1,px+w,gy+2,i<n?(flash?0xFFFFFFFF:colour):0xFF3A2020);}
+
+    private static void status(GuiGraphics g, Font font, Theme theme, State s, Component label, double time) {
+        final int y=27;
+        ResourceLocation tex=theme.texture();
+        int words=Math.min(108,font.width(label));
+        switch(s.boss()){
+            case "baihu","wrath_lord" -> {
+                boolean tiger=s.boss().equals("baihu");
+                int slots=tiger&&!s.enraged()?10:20;
+                int step=slots==10?6:4;
+                int left=CENTER-(words+6+slots*step)/2;
+                text(g,font,label,left+words/2,y-4,words,0xFFE1C1);
+                boolean flash=tiger&&s.a()&&((int)(time*.4)&1)==0;
+                for (int i=0;i<slots;i++) {
+                    int x=left+words+6+i*step;
+                    boolean on=i<s.count();
+                    int colour=on?(flash?0xFFFFFF:0xFF433B):0x433843;
+                    if(tiger) diamond(g,x+step/2,y,colour,on,slots==10?2:1);
+                    else {
+                        g.fill(x,y-2,x+4,y+3,0xFF160D14);
+                        g.fill(x,y-1,x+3,y+2,0xFF000000|colour);
+                        if(on)g.fill(x,y-1,x+3,y,0xFFFFA763);
+                    }
+                }
             }
-            case "first_sage","primordial_lord"->{   // stages
-                int stages=state.boss().equals("first_sage")?4:3,w=(gaugeW-(stages-1)*2)/stages;
-                int[] tints=state.boss().equals("first_sage")?new int[]{0xFF6A6A7A,0xFFF4F4F0,0xFFF2C94C,0xFFD8281E}:new int[]{0xFFEEF0FF,0xFFFFD860,0xFFFFFFFF};
-                for(int i=0;i<stages;i++){int px=gx+i*(w+2);g.fill(px-1,gy-2,px+w+1,gy+3,0xFF000000);g.fill(px,gy-1,px+w,gy+2,i<state.count()?tints[i]:0xFF303038);}
+            case "qinglong","xuanwu","zhuque" -> {
+                boolean shell=s.boss().equals("xuanwu"), wind=s.boss().equals("qinglong");
+                int colour=shell?(s.b()?0xFF5949:0x76C7FF):wind&&!s.a()?0x6AF5E9:0xFFA239;
+                int slot=shell?0:wind?13:10;
+                int length=shell?48:40;
+                int left=CENTER-(words+5+slot+length)/2;
+                text(g,font,label,left+words/2,y-4,words,theme.colour());
+                if(!shell)emblem(g,tex,left+words+3+slot/2,y,slot,9);
+                int x=left+words+5+slot;
+                g.fill(x-1,y-3,x+length+1,y+3,0xFF100F1D);
+                g.fill(x,y-2,x+length,y+2,0xFF3C4154);
+                int n=Math.round(length*Mth.clamp(s.meter(),0,1));
+                if(n>0){
+                    g.fill(x,y-2,x+n,y+2,0xFF000000|colour);
+                    g.fill(x,y-2,x+n,y-1,0xAEFFFFFF);
+                }
+                if(shell)for(int i=6;i<length;i+=12)
+                    for(int j=0;j<4;j++){
+                        int xx=x+i+(j==1?1:j==3?-1:0);
+                        g.fill(xx,y-2+j,xx+1,y-1+j,0xCB171831);
+                    }
             }
-            default->{ if(gaugeW>0&&state.meter()>=0){   // a meter
-                g.fill(gx-1,gy-2,gx+gaugeW+1,gy+3,0xFF000000);g.fill(gx,gy-1,gx+gaugeW,gy+2,0xFF202428);
-                int w=Math.round(Mth.clamp(state.meter(),0,1)*gaugeW);g.fill(gx,gy-1,gx+w,gy+2,colour);g.fill(gx,gy-1,gx+w,gy,0x60FFFFFF|colour);
-            }}
+            case "first_sage" -> {
+                text(g,font,label,CENTER,y-4,words,0xFFFFEA);
+                for(int i=0;i<4;i++){
+                    int colour=switch(i){case 0->0x6C5B83; case 1->0xF4F6FF; case 2->0xFFC039; default->0xF93431;};
+                    int x=CENTER+(i<2?-1:1)*(words/2+(i==0||i==3?17:8));
+                    diamond(g,x,y,colour,i<s.count(),i+1==s.count()?3:2);
+                }
+            }
+            case "primordial_lord" -> {
+                text(g,font,label,CENTER,y-4,words,0xFFFFD5);
+                int accent=s.accent()==0?0xFFDA65:s.accent();
+                for(int side:new int[]{-1,1})diamond(g,CENTER+side*(words/2+7),y,accent,true,2);
+            }
+            case "greed_lord" -> {
+                emblem(g,tex,CENTER-words/2-2,y,12,10);
+                text(g,font,label,CENTER+6,y-4,words,0xFFE4A3);
+            }
+            default -> {
+                text(g,font,label,CENTER,y-4,words,theme.colour());
+                int h=s.boss().equals("envy_lord")?7:10;
+                int offset=words/2+9;
+                int bob=s.boss().equals("sloth_lord")?(int)Math.round(Math.sin(time*.25)):0;
+                emblem(g,tex,CENTER-offset,y+bob,13,h);
+                emblem(g,tex,CENTER+offset,y-bob,13,h);
+            }
         }
+    }
+
+    private static void diamond(GuiGraphics g, int x, int y, int colour, boolean active, int radius) {
+        for(int j=-radius;j<=radius;j++){
+            int r=radius-Math.abs(j);
+            g.fill(x-r-1,y+j,x+r+2,y+j+1,0xFF18121F);
+            g.fill(x-r,y+j,x+r+1,y+j+1,0xFF000000|colour);
+            if(!active && r>0)g.fill(x-r+1,y+j,x+r,y+j+1,0xFF27202D);
+        }
+        if(active)g.fill(x,y-1,x+1,y,0xCBFFFFFF);
     }
 }

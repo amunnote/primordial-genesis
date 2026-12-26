@@ -109,6 +109,7 @@ tasks.named('compileJava', JavaCompile).configure {
     ]
 }
 tasks.named('processResources').configure {
+    filteringCharset = 'UTF-8'
     inputs.property 'mod_version', project.version
     filesMatching('META-INF/mods.toml') { expand mod_version: project.version }
 }
